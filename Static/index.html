@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Launchpad - Creator Analytics</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <h1>🚀 Launchpad</h1>
+    <div class="nav-links">
+      <a href="#" onclick="showPage('dashboard')">Dashboard</a>
+      <a href="#" onclick="showPage('organizer')">Content Organizer</a>
+      <a href="#" onclick="showPage('analyzer')">Script Analyzer</a>
+    </div>
+  </nav>
+
+  <!-- Dashboard / OAuth Page -->
+  <section id="dashboard" class="page active">
+    <h2>Your Channel Analytics</h2>
+    <div id="connect-section">
+      <p>Connect your YouTube channel to get personalized Viral Scores.</p>
+      <button class="btn-primary" onclick="simulateOAuth()">Connect with YouTube (OAuth)</button>
+    </div>
+    <div id="analytics-section" class="hidden">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <h3>Median Views</h3>
+          <p class="stat-number">12,450</p>
+        </div>
+        <div class="stat-card">
+          <h3>Viral Score (Latest)</h3>
+          <p class="stat-number score-good">82/100</p>
+        </div>
+        <div class="stat-card">
+          <h3>Channel Retention</h3>
+          <p class="stat-number">48%</p>
+        </div>
+      </div>
+      <h3>Recent Videos vs. Median</h3>
+      <div class="bar-chart">
+        <div class="bar" style="height: 40%;"><span>Video A</span></div>
+        <div class="bar" style="height: 70%;"><span>Video B</span></div>
+        <div class="bar" style="height: 30%;"><span>Video C</span></div>
+        <div class="bar" style="height: 90%;"><span>Video D</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Content Organizer -->
+  <section id="organizer" class="page">
+    <h2>Content Organizer</h2>
+    <div class="organizer-container">
+      <div class="idea-form">
+        <h3>Add New Video Idea</h3>
+        <input type="text" id="video-title" placeholder="Video Title">
+        <textarea id="video-desc" placeholder="Brief description or hook..."></textarea>
+        <select id="video-status">
+          <option value="idea">Idea</option>
+          <option value="scripting">Scripting</option>
+          <option value="filming">Filming</option>
+          <option value="editing">Editing</option>
+        </select>
+        <button class="btn-primary" onclick="addIdea()">Add Idea</button>
+      </div>
+      <div class="idea-board">
+        <h3>Your Board</h3>
+        <div id="ideas-list">
+          <div class="idea-card">
+            <h4>Morning Routine 2026</h4>
+            <p>Status: Scripting</p>
+          </div>
+          <div class="idea-card">
+            <h4>Reacting to AI Tools</h4>
+            <p>Status: Idea</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Script Analyzer -->
+  <section id="analyzer" class="page">
+    <h2>Script Analyzer</h2>
+    <p>Paste your script below to check your hook length and time-to-payoff.</p>
+    <textarea id="script-input" placeholder="Paste your script here..."></textarea>
+    <button class="btn-primary" onclick="analyzeScript()">Analyze Script</button>
+    <div id="analysis-results" class="hidden">
+      <h3>Analysis Results</h3>
+      <div class="alert alert-warning">
+        ⚠️ Warning: Your hook is too long. The first 3 seconds contain 45 words. Aim for under 15 words.
+      </div>
+      <div class="alert alert-warning">
+        ⚠️ Warning: Time-to-payoff is 18 seconds. Try to deliver the main value within the first 10 seconds.
+      </div>
+      <div class="alert alert-success">
+        ✅ Good: Your pacing matches your channel's historical top performers.
+      </div>
+    </div>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>
