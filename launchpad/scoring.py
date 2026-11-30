@@ -1,0 +1,182 @@
+"""One calculation service for scraped posts, reference ideas and owned posts."""
+import csv
+import io
+import itertools
+import math
+from datetime import datetime, timezone
+
+VERSION = "LP-2.0"
+WEIGHTS = {"likes": 1, "comments": 2, "saves": 3, "shares": 5, "reposts": 5}
+FIELDS = ("views", "followers", "age_hours", "plays", *WEIGHTS)
+REASONS = {"missing", "hidden", "disabled", "not_applicable", "invalid", "not_reported"}
+PLATFORMS = {"Instagram", "TikTok"}
+# Actor-specific interpretation happens in ingestion. These settings are versioned per platform.
+RULES = {name: {"weights": WEIGHTS.copy(), "age_floor": 6, "bonus_cap": 0.25} for name in PLATFORMS}
+MAX_COUNT = 2**53 - 1
+IG_PROFILE = "instagram-profile"
+TIKTOK = "tiktok-post"
+IG_REFERENCE = "instagram-reference"
+MODELS = {
+    IG_PROFILE: ("Instagram", ("views", "followers", "age_hours", "likes", "comments")),
+    TIKTOK: ("TikTok", ("views", "followers", "age_hours", "likes", "comments", "saves", "shares")),
+    IG_REFERENCE: ("Instagram", FIELDS),
+}
+
+
+def timestamp(value):
+    if isinstance(value, bool) or value in (None, ""):
+        return None
+    try:
+        if isinstance(value, (float, int)):
+            number = float(value)
+            return number if math.isfinite(number) and 0 <= number <= 253402300799 else None
+        point = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if point.tzinfo is None:
+            point = point.replace(tzinfo=timezone.utc)
+        return point.timestamp()
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+
+
+def measured_age(published, observed):
+    a, b = timestamp(published), timestamp(observed)
+    if a is None or b is None:
+        return None
+    return (b - a) / 3600
+
+
+def measurement(raw, field, reason):
+    if reason in REASONS:
+        return None, reason
+    if raw is None or raw == "":
+        return None, "not_reported"
+    if isinstance(raw, bool):
+        return None, "invalid"
+    try:
+        n = float(raw)
+        if not math.isfinite(n) or not 0 <= n <= MAX_COUNT or (field != "age_hours" and not n.is_integer()):
+            return None, "invalid"
+    except (ValueError, TypeError, OverflowError):
+        return None, "invalid"
+    return (n if field == "age_hours" else int(n)), "observed"
+
+
+def score(metrics, platform="Instagram", reasons=None, model=None):
+    if platform not in PLATFORMS:
+        raise ValueError("Choose Instagram or TikTok.")
+    if not isinstance(metrics, dict) or not isinstance(reasons or {}, dict):
+        raise ValueError("Metrics and availability must be objects.")
+    if model is not None and (model not in MODELS or MODELS[model][0] != platform):
+        raise ValueError("Choose a scoring model for this platform.")
+    rule = RULES[platform]
+    supported = MODELS[model][1] if model else FIELDS
+    weights = {k:v for k,v in rule["weights"].items() if k in supported}
+    version = "LP-3.0/" + model if model else VERSION
+    values, states = {}, {}
+    for key in FIELDS:
+        reason = (reasons or {}).get(key) if key in supported else "not_applicable"
+        values[key], states[key] = measurement(metrics.get(key), key, reason)
+    v, f, age, plays = (values[k] for k in FIELDS[:4])
+    active = [k for k in weights if values[k] is not None]
+    weighted = sum(weights[k] * values[k] for k in active) if active else None
+    terms = " + ".join(k if weights[k] == 1 else f"{weights[k]}×{k}" for k in active)
+    w = f"({terms})"
+    scale = math.sqrt(24 / max(age, rule["age_floor"])) if age is not None else None
+    age_term = f" × √(24/max(age_hours,{rule['age_floor']}))" if scale is not None else ""
+    source = "views" if v is not None else ("plays" if plays is not None else None)
+    exposure = values[source] if source else None
+    bonus = (rule["bonus_cap"] * min(max(plays / v - 1, 0), 1)
+             if not model and v is not None and v > 0 and plays is not None else None)
+    rate = weighted / exposure if weighted is not None and exposure else None
+    ratio = exposure / f if exposure is not None and f else None
+    message = []
+    expr, method, raw, result = "", "insufficient", None, None
+    if age is None:
+        message.append("Age adjustment omitted. Publication age is unavailable or invalid.")
+    if len(active) != len(weights):
+        message.append("Only observed interactions contribute. Hidden counts are not estimated.")
+    if exposure == 0 and ((weighted or 0) > 0 or (v == 0 and (plays or 0) > 0)):
+        method = "conflicting_zero"
+        message.append("Reported zero exposure conflicts with positive activity. Check the measurement times.")
+    elif model == IG_PROFILE and f and (weighted is not None or v is not None):
+        # Weight whichever independently observable signals this profile actually supplies.
+        signals, expressions = [], []
+        if weighted is not None:
+            signals.append(weighted / (0.05*f))
+            expressions.append(f"{w}/(0.05×followers)")
+        if v is not None:
+            signals.append(v / f)
+            expressions.append("views/followers")
+        method = "profile_signals" if len(signals)==2 else ("profile_interactions" if weighted is not None else "view_reach")
+        expr = ("("+" + ".join(expressions)+")/2" if len(signals)==2 else expressions[0]) + age_term
+        x = sum(signals) / len(signals) * (scale if scale is not None else 1)
+        raw, result = 100*x, 100*x/(1+x)
+    elif model == IG_PROFILE and v and weighted is not None:
+        method = "profile_engagement_rate"
+        expr = f"{w}/(0.05×views)"
+        x = weighted/(0.05*v)
+        raw, result = 100*x, 100*x/(1+x)
+    elif exposure is not None and f is not None and f > 0:
+        method = "view_reach" if source == "views" else "play_reach"
+        expr = f"({source}/followers)" + age_term
+        x = ratio * (scale if scale is not None else 1)
+        if rate is not None:
+            x *= 1 + min(rate, 1)
+            expr += f" × (1 + min({w}/{source},1))"
+        if bonus is not None:
+            x *= 1 + bonus
+            expr += f" × (1 + {rule['bonus_cap']}×min(max(plays/views − 1,0),1))"
+        raw, result = 100*x, 100*x/(1+x)
+        if exposure == 0:
+            message.append("Observed zero exposure. No engagement or replay division applies.")
+    elif exposure is None and f and weighted is not None:
+        method = "interaction_per_follower"
+        expr = f"({w}/followers)" + age_term
+        x = weighted/f * (scale if scale is not None else 1)
+        raw, result = 100*x, 100*x/(1+x)
+        message.append("Interaction proxy. The post has no observed exposure count.")
+    elif exposure and weighted is not None:
+        method = "interaction_per_exposure"
+        expr = f"100 × min({w}/{source},1)"
+        result = 100*min(rate, 1)
+        message.append("Engagement-only proxy. A positive follower denominator is unavailable. Age is not used.")
+    else:
+        message.append("Insufficient evidence for a normalized score.")
+    if source == "plays":
+        message.append("Plays substitute for exposure. No replay bonus applies.")
+    age_methods = ("view_reach","play_reach","interaction_per_follower","profile_signals","profile_interactions")
+    used_age = scale if method in age_methods else None
+    if model == IG_PROFILE and weighted is not None:
+        message.append("This profile heuristic uses 5 weighted interactions per 100 as a reference level.")
+    if method in (*age_methods,"profile_engagement_rate"):
+        formula = f"x = {expr}; score = 100 × x/(1+x)"
+    elif result is not None:
+        formula = f"score = {expr}"
+    else:
+        formula = "N/A: insufficient usable numerator or denominator" if method != "conflicting_zero" else "N/A: inconsistent zero exposure"
+    scenario = "".join("?" if n is None else ("0" if n == 0 else "+") for n in values.values())
+    mask = "".join("1" if values[k] is not None else "0" for k in FIELDS)
+    return {"version":version,"model":model,"platform":platform,"score":None if result is None else round(result, 2),
+            "method":method,"scenario":scenario,"coverage_mask":mask,"comparison_group":f"{version}/{platform}/{method}/{mask}",
+            "formula":formula,"engagement_formula":terms or None,"weighted_engagement":weighted,
+            "engagement_rate":rate,"exposure_per_follower":ratio,"age_adjustment":used_age,
+            "play_adjustment":bonus if method == "view_reach" else None,"raw":raw,"source":source,
+            "observed":sum(n is not None for n in values.values()),"total":len(FIELDS),
+            "applicable":sum(state!="not_applicable" for state in states.values()),
+            "metrics":values,"states":states,"explanation":message}
+
+
+def formula_catalog(platform, model=None):
+    """Stream all nine-input unknown/zero/positive branches. Reasons stay in states."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    fields = MODELS[model][1] if model else FIELDS
+    writer.writerow(["version","platform",*fields,"scenario","method","equation"])
+    yield buffer.getvalue().encode()
+    for combination in itertools.product((None,0,1), repeat=len(fields)):
+        data = score(dict(zip(fields, combination)), platform, model=model)
+        buffer.seek(0)
+        buffer.truncate()
+        writer.writerow([data["version"],platform,*("unknown" if v is None else "zero" if v == 0 else "positive" for v in combination),
+                         "S:"+data["scenario"],data["method"],data["formula"]])
+        yield buffer.getvalue().encode()

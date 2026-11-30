@@ -1,0 +1,16 @@
+.git
+.private
+.venv
+.env
+.env.*
+!.env.example
+*.enc
+vault.id
+*.token
+credentials/
+vault-keys/
+__pycache__
+*.sqlite*
+*.key
+*.pem
+*.zip

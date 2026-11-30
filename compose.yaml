@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: launchpad
+      POSTGRES_USER: launchpad
+      POSTGRES_PASSWORD: ${LAUNCHPAD_DB_PASSWORD:?Set a local database password}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U launchpad -d launchpad"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  migrate:
+    build: .
+    environment: &runtime
+      DATABASE_URL: postgresql://launchpad:${LAUNCHPAD_DB_PASSWORD}@db:5432/launchpad
+      LAUNCHPAD_DATA: /data
+      LAUNCHPAD_CREDENTIAL_DIR: /vault/credentials
+      APIFY_TOKEN: ${APIFY_TOKEN:-}
+      APIFY_BACKUP_TOKENS: ${APIFY_BACKUP_TOKENS:-}
+      LAUNCHPAD_REQUIRE_CREDITS: ${LAUNCHPAD_REQUIRE_CREDITS:-0}
+      LAUNCHPAD_MASTER_KEY: ${LAUNCHPAD_MASTER_KEY:?Set a separate random 32-byte base64 key}
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["python","run.py","migrate"]
+    volumes: ["mediadata:/data","credentialdata:/vault"]
+  app:
+    build: .
+    environment: *runtime
+    ports: ["127.0.0.1:8800:8800"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    volumes: ["mediadata:/data","credentialdata:/vault"]
+  worker:
+    build: .
+    environment: *runtime
+    command: ["python","run.py","worker"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    volumes: ["mediadata:/data","credentialdata:/vault"]
+volumes:
+  dbdata: {}
+  mediadata: {}
+  credentialdata: {}

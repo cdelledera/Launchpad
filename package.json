@@ -1,0 +1,9 @@
+{
+  "name": "launchpad-creator-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 run.py",
+    "test": "node --test tests/frontend.test.mjs"
+  }
+}

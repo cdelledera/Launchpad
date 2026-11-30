@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS idea_reference_scores (
+ idea_id TEXT PRIMARY KEY REFERENCES ideas(id) ON DELETE CASCADE,
+ job_id TEXT NOT NULL UNIQUE REFERENCES jobs(id) ON DELETE CASCADE,
+ shortcode TEXT NOT NULL, breakdown TEXT
+);
