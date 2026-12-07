@@ -84,7 +84,7 @@ class BrowserFlow(unittest.TestCase):
                         page.get_by_role("link",name="Script Analyzer",exact=True).click()
                         page.get_by_placeholder("Paste your script here...").fill("An example with at least twenty characters.")
                         page.get_by_role("button",name="Analyze Script").click()
-                        expect(page.get_by_role("heading",name="Analysis Results")).to_be_visible()
+                        expect(page.get_by_role("heading", name="Hook Rewrites")).to_be_visible()
                         page.get_by_role("link",name="Video Editor",exact=True).click()
                         page.locator("#upload-video").set_input_files(str(root/"demo-media/sample.mp4"))
                         page.get_by_label("I own this video",exact=False).check()
