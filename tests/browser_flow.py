@@ -60,7 +60,10 @@ class BrowserFlow(unittest.TestCase):
                         dlg.get_by_role("button",name="Save account").click()
                         expect(page.get_by_role("heading",name="@my.workspace")).to_be_visible()
                         page.get_by_role("link",name="Content Organizer",exact=True).click()
-                        log_btn=page.get_by_role("button",name="Log published post").first
+                        organizer = page.locator("#organizer")
+                        expect(organizer).to_be_visible()
+                        log_btn = organizer.get_by_role("button", name="Log published post").first
+                        log_btn.scroll_into_view_if_needed()
                         expect(log_btn).to_be_visible()
                         log_btn.click()
                         dlg.get_by_label("Published URL").fill("https://www.instagram.com/p/example/")
