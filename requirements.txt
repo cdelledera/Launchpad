@@ -1,5 +1,5 @@
 # Python 3.12 container. Local SQLite mode also runs on Python 3.10+ with Node 18+ for crypto.
-cryptography>=46,<49
+cryptography>=50.0.0
 psycopg[binary]>=3.2,<4
 gunicorn>=23,<27
 Pillow>=11,<14
