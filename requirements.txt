@@ -8,3 +8,4 @@ boto3>=1.36,<2
 python-dotenv>=1,<2
 google-auth-oauthlib>=1.2,<2
 google-genai
+google-api-python-client
