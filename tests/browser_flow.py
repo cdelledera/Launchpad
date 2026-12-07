@@ -87,12 +87,15 @@ class BrowserFlow(unittest.TestCase):
                         page.get_by_role("button",name="Analyze Script").click()
                         expect(page.get_by_role("heading", name="Hook Rewrites")).to_be_visible()
                         page.get_by_role("link",name="Video Editor",exact=True).click()
-                        page.locator('#editor input[type="file"]').first.set_input_files(str(root/"demo-media/sample.mp4"))
+                        page.locator("#upload-video").set_input_files(str(root/"demo-media/sample.mp4"))
                         page.get_by_label("I own this video",exact=False).check()
-                        page.get_by_role("button",name="Upload original").click()
+                        with page.expect_response(lambda r: "/api/" in r.url and r.request.method == "POST") as resp_info:
+                            page.get_by_role("button",name="Upload original").click()
+                        resp = resp_info.value
+                        self.assertIn(resp.status, (200, 201), f"Upload failed ({resp.status}): {resp.text()}")
+                        self.assertEqual(resp.status, 200, f"Upload failed ({resp.status}): {resp.text()}")
                         add_clip_btn = page.get_by_role("button", name=re.compile(r"add clip", re.I)).first
                         expect(add_clip_btn).to_be_visible(timeout=15000)
-                        add_clip_btn.scroll_into_view_if_needed()
                         add_clip_btn.click()
                         seek=page.get_by_role("slider",name="Timeline playhead")
                         seek.fill("0.8")
