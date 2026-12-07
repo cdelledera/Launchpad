@@ -87,7 +87,7 @@ class BrowserFlow(unittest.TestCase):
                         page.get_by_role("button",name="Analyze Script").click()
                         expect(page.get_by_role("heading", name="Hook Rewrites")).to_be_visible()
                         page.get_by_role("link",name="Video Editor",exact=True).click()
-                        page.locator("#upload-video").set_input_files(str(root/"demo-media/sample.mp4"))
+                        page.locator('#editor input[type="file"]').first.set_input_files(str(root/"demo-media/sample.mp4"))
                         page.get_by_label("I own this video",exact=False).check()
                         page.get_by_role("button",name="Upload original").click()
                         add_clip_btn = page.get_by_role("button", name=re.compile(r"add clip", re.I)).first
