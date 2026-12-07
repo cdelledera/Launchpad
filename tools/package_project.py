@@ -11,7 +11,7 @@ sys.path.insert(0,str(ROOT))
 from launchpad.scoring import FIELDS, MODELS, formula_catalog
 
 PATTERNS=("run.py","manage.py","*.md","requirements.txt","package.json","Dockerfile","compose.yaml",".env.example",".dockerignore",".gitignore",
-          "web/*.html","web/*.js","web/*.css","web/*.svg","launchpad/*.py","launchpad/*.mjs","migrations/*.sql",
+          "demo-media/sample.jpg","demo-media/sample.mp4","demo-media/sample.mp3","web/*.html","web/*.js","web/*.css","web/*.svg","launchpad/*.py","launchpad/*.mjs","migrations/*.sql",
           "tools/*.py","tests/*.py","tests/*.mjs","infra/*.tf",".github/workflows/*.yml",".vscode/tasks.json")
 
 def build(output):
@@ -38,7 +38,8 @@ def build(output):
     with ZipFile(output) as archive:
         assert archive.testzip() is None
         names=archive.namelist()
-        assert not any("/.private/" in n or n.endswith((".key",".enc",".token",".pem",".sqlite",".env",".pyc",".media",".mp4")) for n in names)
+        assert not any("/.private/" in n or n.endswith((".key",".enc",".token",".pem",".sqlite",".env",".pyc",".media")) for n in names)
+        assert [n for n in names if n.endswith(".mp4")] == ["Launchpad/demo-media/sample.mp4"]
         for platform,model,fields in catalogs:
             assert len(archive.read("Launchpad/formulas/"+(model or platform)+".csv").splitlines())==3**len(fields)+1
     print(json.dumps({"path":str(output),"files":len(names),"bytes":output.stat().st_size,"sha256":hashlib.sha256(output.read_bytes()).hexdigest()}))

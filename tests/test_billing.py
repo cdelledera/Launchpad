@@ -47,13 +47,14 @@ class CreditWorkflows(unittest.TestCase):
                     price_version=q["version"], request_id=uid())
 
     def test_demo_and_exact_rate_card(self):
-        for platform,days,lookup,expected in [("Instagram",30,False,1),("Instagram",30,True,1),
-                ("TikTok",None,False,100),("TikTok",30,False,101)]:
+        for platform,days,lookup,expected in [("Instagram",30,False,20),("Instagram",30,True,20),
+                ("TikTok",None,False,1002),("TikTok",30,False,1262)]:
             cfg = dict(self.cfg, platform=platform, days=days, lookup=lookup, mode="demo")
             quoted = self.c.request("/api/credits/quote", "POST", cfg)
             self.assertEqual((quoted["live_credits"],quoted["max_credits"],quoted["ready"]),(expected,0,True))
         bounded = self.c.request("/api/credits/quote","POST",dict(self.cfg, mode="demo",platform="TikTok",budget=.10))
-        self.assertEqual((bounded["live_credits"],bounded["cap_micros"]),(20,100000))
+        self.assertEqual(bounded["live_credits"],1262)
+        self.assertNotIn("cap_micros",bounded)
         with patch.object(providers, "remote", side_effect=AssertionError("External request in demo")):
             j,_ = self.c.run()
         self.assertEqual((j["status"],j["credit_charged"],j["cost"]),("Complete",0,0))
@@ -66,19 +67,19 @@ class CreditWorkflows(unittest.TestCase):
         self.assertEqual(other.request("/api/keys")["keys"],[])
         for c in (self.c,other):
             q=c.request("/api/credits/quote","POST",dict(self.cfg,funding="auto"))
-            self.assertEqual((q["source"],q["max_credits"],q["ready"]),("shared",1,True))
+            self.assertEqual((q["source"],q["max_credits"],q["ready"]),("shared",2,True))
             self.assertNotIn("fixture_hosted_test_key",str(c.request("/api/credits"))+str(q))
         self.c.request("/api/jobs","POST",dict(self.cfg,funding="personal"),expected=400)
         self.assertEqual(other.request("/api/credits")["shared_balance"],101)
 
-    def test_live_testing_accepts_empty_wallets_and_keeps_the_provider_cap(self):
+    def test_live_testing_accepts_empty_wallets_without_a_provider_cap(self):
         os.environ.pop("LAUNCHPAD_REQUIRE_CREDITS")
         access = self.c.request("/api/credits")
         self.assertFalse(access["credits_required"])
         self.assertEqual((access["workspace_balance"],access["shared_balance"]), (0,0))
         self.c.request("/api/jobs","POST",dict(self.cfg,request_id=uid()),expected=400)
         os.environ["APIFY_TOKEN"] = "fixture_live_testing_key"
-        for platform, estimate in (("Instagram",1),("TikTok",101)):
+        for platform, estimate in (("Instagram",20),("TikTok",1262)):
             with self.subTest(platform=platform):
                 cfg = dict(self.cfg,platform=platform)
                 quote = self.c.request("/api/credits/quote","POST",cfg)
@@ -90,7 +91,7 @@ class CreditWorkflows(unittest.TestCase):
                 def actor(method,path,key,body=None,query=None):
                     self.assertEqual(key,"fixture_live_testing_key")
                     if path.startswith("actors/"):
-                        self.assertEqual(query["maxTotalChargeUsd"],format(quote["cap_micros"]/1_000_000,".6f"))
+                        self.assertNotIn("maxTotalChargeUsd",query)
                         return {"data":{"id":"fixture-run","defaultDatasetId":"fixture-data"}}
                     if path.startswith("actor-runs/"):
                         return {"data":{"status":"SUCCEEDED","defaultDatasetId":"fixture-data","usageTotalUsd":.012}}
@@ -110,7 +111,7 @@ class CreditWorkflows(unittest.TestCase):
             payload = self.reviewed()
             free = self.c.request("/api/jobs","POST",payload,expected=202)["id"]
             with db() as d:
-                self.assertEqual(billing.balance(d,self.ws),79)
+                self.assertEqual(billing.balance(d,self.ws),78)
                 d.run("UPDATE jobs SET canceled=1 WHERE id=?", (paid,))
             with patch.object(providers,"remote",side_effect=AssertionError("Canceled job contacted Apify")):
                 self.assertTrue(jobs.tick())
@@ -141,7 +142,7 @@ class CreditWorkflows(unittest.TestCase):
         self.c.request("/.env",expected=404)
 
     def test_paid_run_quote_retry_and_settlement(self):
-        self.hosted(self.ws,105)
+        self.hosted(self.ws,131)
         self.cfg.update(platform="TikTok")
         self.c.request("/api/jobs","POST",self.cfg,expected=409)
         payload=self.reviewed()
@@ -154,7 +155,7 @@ class CreditWorkflows(unittest.TestCase):
         def actor(method,path,key,body=None,query=None):
             self.assertEqual(key,"fixture_hosted_test_key")
             if path.startswith("actors/"):
-                self.assertEqual(query["maxTotalChargeUsd"],"0.501000")
+                self.assertEqual(query["maxTotalChargeUsd"],"0.631000")
                 return {"data":{"id":"example-run","defaultDatasetId":"example-data"}}
             if path.startswith("actor-runs/"):
                 return {"data":{"status":"SUCCEEDED","defaultDatasetId":"example-data","usageTotalUsd":.12}}
@@ -162,18 +163,18 @@ class CreditWorkflows(unittest.TestCase):
         with patch.object(providers,"remote",side_effect=actor):
             while jobs.tick(): pass
         j=self.c.request("/api/jobs/"+job)
-        self.assertEqual((j["credit_status"],j["credit_reserved"],j["credit_charged"]),("settled",101,24))
+        self.assertEqual((j["credit_status"],j["credit_reserved"],j["credit_charged"]),("settled",127,24))
         self.assertNotIn("credit_payer",j)
-        self.assertEqual(self.c.request("/api/credits")["workspace_balance"],81)
+        self.assertEqual(self.c.request("/api/credits")["workspace_balance"],107)
         with db() as d:
             billing.settle(d,job,0)
-            self.assertEqual(billing.balance(d,self.ws),81)
+            self.assertEqual(billing.balance(d,self.ws),107)
         self.c.request("/api/jobs/"+job,"DELETE")
         self.c.request("/api/jobs","POST",payload,expected=410)
-        self.assertEqual(self.c.request("/api/credits")["workspace_balance"],81)
+        self.assertEqual(self.c.request("/api/credits")["workspace_balance"],107)
 
     def test_shared_pool_no_cookie_refill_or_concurrent_double_spend(self):
-        self.hosted(credential_files.HOST_SPACE,99)
+        self.hosted(credential_files.HOST_SPACE,100)
         self.cfg.update(platform="TikTok",days=None)
         clients=[Client(),Client()]
         for c in clients: c.guest()
@@ -191,7 +192,7 @@ class CreditWorkflows(unittest.TestCase):
         with db() as d: d.run("UPDATE jobs SET canceled=1 WHERE id=?",(wins[0],))
         with patch.object(providers,"remote",side_effect=AssertionError("Canceled before submission")):
             while jobs.tick(): pass
-        self.assertEqual(self.c.request("/api/credits")["shared_balance"],100)
+        self.assertEqual(self.c.request("/api/credits")["shared_balance"],101)
 
     def test_unknown_cost_holds_until_operator_reconciles(self):
         self.hosted(self.ws,60)
@@ -205,7 +206,7 @@ class CreditWorkflows(unittest.TestCase):
         with db() as d:
             billing.settle(d,item,.007,review_only=True)
             billing.settle(d,item,.003,review_only=True)
-        self.assertEqual(self.c.request("/api/credits")["workspace_balance"],59)
+        self.assertEqual(self.c.request("/api/credits")["workspace_balance"],58)
 
     def test_existing_account_logout_restores_original_browser_wallet(self):
         account=Client()

@@ -23,8 +23,8 @@ def handles(value):
         value=re.split(r"[,;\s]+",value)
     demand(isinstance(value,list),"Enter one or more creator handles.")
     cleaned=list(dict.fromkeys(str(x).strip().lower().removeprefix("@") for x in value if str(x).strip()))
-    demand(1<=len(cleaned)<=20 and all(re.fullmatch(r"[a-z0-9._]{1,30}",v) for v in cleaned),
-           "Use 1 to 20 creator handles with letters, numbers, periods or underscores.")
+    demand(cleaned and all(re.fullmatch(r"[a-z0-9._]{1,30}",v) for v in cleaned),
+           "Enter creator handles with letters, numbers, periods or underscores.")
     return cleaned
 
 def integer(v,low,high,label):
@@ -40,6 +40,8 @@ def config(body):
     mode=body.get("mode","demo")
     demand(mode in ("demo","live"),"Choose a data source.")
     funding=body.get("funding","auto")
+    if mode == "demo" and funding == "demo":
+        funding = "auto"
     demand(funding in ("auto","workspace","shared","testing"),"Unrecognized scrape funding source.")
     limit=integer(body.get("limit",10),1,100,"Per-creator limit")
     days=body.get("days",30)
@@ -50,11 +52,10 @@ def config(body):
         demand(start and end and re.fullmatch(r"\d{4}-\d{2}-\d{2}",start) and re.fullmatch(r"\d{4}-\d{2}-\d{2}",end)
                and timestamp(start) is not None and timestamp(end) is not None and start<=end,"Choose a valid inclusive start and end date.")
         days=None
-    cap=body.get("budget",1)
-    demand(isinstance(cap,(int,float)) and not isinstance(cap,bool) and math.isfinite(cap) and 0.10<=cap<=25,"Choose a total live budget from $0.10 to $25.")
+
     model = IG_PROFILE if platform=="Instagram" else TIKTOK
     return dict(platform=platform,model=model,handles=creators,media=list(dict.fromkeys(media)),mode=mode,funding=funding,
-                limit=min(limit,12) if model==IG_PROFILE else limit, days=days,start=start,end=end,budget=cap,lookup=False)
+                limit=min(limit,12) if model==IG_PROFILE else limit, days=days,start=start,end=end,lookup=False)
 
 def bounds(cfg, now):
     if cfg["start"]:
@@ -75,8 +76,10 @@ def profile_url(platform,handle):
 def actor_input(cfg,handle,now,profile=False):
     if cfg.get("model")==IG_REFERENCE:
         return {"postUrls":[cfg["reference_url"]]}
+    # Runs saved under the old budget have already been quoted without paid add-ons.
+    include_extras = "budget" not in cfg
     if cfg.get("model")==IG_PROFILE:
-        return {"usernames":[handle],"includeAboutSection":False}
+        return {"usernames":[handle],"includeAboutSection":include_extras}
     start,_=bounds(cfg,now)
     date=datetime.fromtimestamp(start,timezone.utc).strftime("%Y-%m-%d") if start else None
     if cfg["platform"]=="Instagram":
@@ -85,7 +88,10 @@ def actor_input(cfg,handle,now,profile=False):
              "resultsLimit":1 if profile else cfg["limit"]}
         if date and not profile: out["onlyPostsNewerThan"]=date
         return out
-    out={"profiles":[handle],"resultsPerPage":cfg["limit"],"profileScrapeSections":["videos"],"profileSorting":"latest","shouldDownloadVideos":False}
+    download_media = include_extras and not cfg.get("account_id")
+    out={"profiles":[handle],"resultsPerPage":cfg["limit"],"profileScrapeSections":["videos"],"profileSorting":"latest","shouldDownloadVideos":download_media}
+    if download_media:
+        out.update(shouldDownloadCovers=True, shouldDownloadSlideshowImages=True)
     if date: out["oldestPostDateUnified"]=date
     if cfg.get("end"): out["newestPostDate"]=cfg["end"]
     return out
@@ -166,9 +172,9 @@ def profile_entries(rows, handle):
         if not isinstance(profile,dict) or profile.get("error") or str(profile.get("username","")).lower()!=handle:
             continue
         recent=profile.get("latestPosts")
+        matched=True
         if not isinstance(recent,list):
             continue
-        matched=True
         for index,item in enumerate(recent[:12]):
             if isinstance(item,dict):
                 post=dict(item,ownerUsername=item.get("ownerUsername") or handle,followersCount=profile.get("followersCount"))
@@ -261,13 +267,47 @@ def normalize(platform,row,requested,observed,profile_count=None,model=None):
     metrics["age_hours"]=measured_age(published,observed)
     if model==IG_PROFILE and media in ("Carousel","Image") and metrics["views"] is None:
         reasons.setdefault("views","not_applicable")
+    if model == IG_PROFILE:
+        metrics = {k: metrics.get(k) for k in ("followers","likes","comments")}
+    elif model == TIKTOK:
+        metrics.pop("reposts", None)
+        metrics.pop("plays", None)
     grade=score(metrics,platform,reasons,model)
     if not isinstance(audio,dict): audio={"name":str(audio)}
+    title = str(first(audio,"song_name","musicName","name","title") or "")
+    original = any(audio.get(k) is True for k in ("musicOriginal","isOriginalAudio","uses_original_audio","is_original_audio"))
+    if original or re.match(r"^original (sound|audio)\b",title,re.I):
+        title = "Original sound"
+    else:
+        artist = first(audio,"artist_name","musicAuthor","artistName")
+        if artist and title:
+            title += " · " + str(artist)
+    video = safe_link(row.get("videoUrl"))
+    meta = row.get("videoMeta") or {}
+    if not isinstance(meta,dict): meta = {}
+    thumb = safe_link(row.get("coversOriginUrl")) or safe_link(row.get("coversDefaultUrl")) or safe_link(thumb) or safe_link(meta.get("originalCoverUrl"))
+    media_items = []
+    if media in ("Carousel","Slideshow"):
+        parts = row.get("childPosts") or row.get("mediaUrls") or row.get("slideshowImageLinks") or row.get("images") or []
+        for part in parts if isinstance(parts,list) else []:
+            if isinstance(part,dict):
+                clip = safe_link(part.get("videoUrl"))
+                image = safe_link(first(part,"displayUrl","url","downloadUrl"))
+            else:
+                clip, image = "", safe_link(part)
+            if clip or image:
+                media_items.append({"kind":"video" if clip else "image","url":clip or image})
+    else:
+        urls = row.get("mediaUrls")
+        if not video and isinstance(urls,list) and urls:
+            video = safe_link(urls[0])
+        video = video or safe_link(first(meta,"downloadAddr","playAddr","downloadUrl"))
     tags=row.get("hashtags") or []
     return {"external_id":str(key)[:250],"platform":platform,"handle":handle,"media":media,"published":published,
-            "url":url,"caption":str(caption)[:10000],"audio":str(first(audio,"song_name","musicName","name","title") or "")[:500],
+            "url":url,"caption":str(caption)[:10000],"audio":title[:500],
             "audio_id":str(first(audio,"audio_id","musicId","id") or "")[:150],"thumbnail":safe_link(thumb),
-            "video_url":safe_link(row.get("videoUrl")),"profile_url":profile_url(platform,handle),
+            "video_url":video,"media_items":media_items,"audio_url":safe_link(first(audio,"playUrl","audioUrl","audio_url","progressive_download_url")),
+            "profile_url":profile_url(platform,handle),
             "creator_id":str(first(row,"ownerId") or fields.get("id") or "")[:150],
             "hashtags":[str(t.get("name","") if isinstance(t,dict) else t)[:100] for t in tags[:100]] if isinstance(tags,list) else [],
             "breakdown":grade}
@@ -286,6 +326,6 @@ def fixtures(platform,handle,now,count):
                        videoViewCount=views,videoPlayCount=int(views*1.18) if views and i%3==0 else None,
                        followersCount=5000 if i%3!=2 else None,musicInfo={"song_name":"Original audio"})
         else:
-            yield dict(base,authorMeta={"name":handle,"fans":12500 if i%3 else None},createTime=now-age,
+            yield dict(base,authorMeta={"name":handle,"nickName":"Demo creator","fans":12500,"following":180,"heart":68000,"video":105,"createTime":1583020800},createTime=now-age,
                        text=themes[i%3],playCount=views,diggCount=None if i%2 else 95,shareCount=i*3,collectCount=i*4,
                        commentsDisabled=i%2==1,commentCount=0,isSlideshow=i%3==1,musicMeta={"musicName":"Original sound"})

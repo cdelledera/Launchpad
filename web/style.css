@@ -121,3 +121,34 @@ dialog::backdrop { background:#11152399; } .dialog-top { display:flex; justify-c
 .reference-fields legend { padding:0 .35rem; font-weight:600; }
 .plan-detail { overflow-wrap:anywhere; white-space:pre-wrap; }
 #extra-plan:empty, #extra-reference:empty { display:none; }
+
+.credit-estimate {color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums;margin-right:.4rem}
+.profile-card {border:1px solid var(--line);border-radius:10px;padding:1rem;min-width:0;overflow-wrap:anywhere}
+.profile-facts,.post-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:.65rem;margin:.8rem 0}
+.profile-facts dt,.post-stats span,.audio-line {color:var(--muted);font-size:.84rem}
+.profile-facts dd,.post-stats strong {display:block;margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+.audio-line,.media-actions {margin:.55rem 0}.post-grid .post-image {float:none;width:100%;height:160px;object-fit:contain;background:var(--soft);margin:.5rem 0}
+.idea-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem;align-items:start}
+.idea-columns fieldset {margin:0;padding:.8rem;border:1px solid var(--line);border-radius:10px}
+.idea-columns legend {font-weight:650;padding:0 .35rem}
+dialog:has(.idea-columns) {width:min(1040px,96vw)}
+.studio-layout {display:grid;grid-template-columns:minmax(195px,.75fr) minmax(280px,1.7fr) minmax(245px,1fr);grid-template-areas:"library preview inspector" "timeline timeline inspector";gap:1rem;align-items:start}
+.studio-preview {grid-area:preview;min-width:0}.studio-inspector {grid-area:inspector}.studio-library {grid-area:library}.studio-timeline {grid-area:timeline;min-width:0}
+.studio-preview .player,.empty-preview {height:clamp(170px,28vh,350px);border-radius:8px}
+.empty-preview {background:#181a21;color:#ccc;display:grid;place-items:center}
+.timeline-tools,.timeline-tools .actions {display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
+.timeline-tools {justify-content:space-between}.timeline-tools output {font-variant-numeric:tabular-nums;font-size:.85rem}
+.scrub-control {display:flex;align-items:center;gap:.7rem;margin:.65rem 0;font-size:.84rem}.scrub-control input {accent-color:var(--accent)}
+.track-scroll {overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--soft);margin:.5rem 0 .75rem}
+.track-canvas {position:relative;padding:0 0 .5rem}.track-ruler {position:relative;height:27px;cursor:crosshair;user-select:none}
+.track-ruler span {position:absolute;top:4px;padding-left:3px;border-left:1px solid var(--muted);color:var(--muted);font:.69rem ui-monospace,monospace}
+.video-track {display:flex;min-height:62px}.timeline-clip {position:relative;display:flex;gap:.25rem;align-items:center;flex:none;overflow:hidden;min-width:0;white-space:nowrap;padding:.28rem;border:1px solid var(--line);border-radius:5px;background:var(--card);cursor:grab;text-align:left}
+.timeline-clip {touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.timeline-clip.dragging {opacity:.65;cursor:grabbing}.timeline-clip.drop-target {outline:2px dashed var(--accent);outline-offset:-3px}
+.timeline-clip.selected {box-shadow:inset 0 0 0 2px var(--accent)}.timeline-clip img {width:44px;height:44px;object-fit:cover;border-radius:4px;pointer-events:none}
+.timeline-clip span {overflow:hidden;text-overflow:ellipsis;font-size:.82rem}.timeline-clip small {display:block;font-size:.75rem;color:var(--muted)}
+#timeline-cursor {position:absolute;top:0;bottom:0;width:2px;background:var(--accent);pointer-events:none}
+#timeline-cursor::before {content:"";position:absolute;top:0;left:-3px;width:8px;height:8px;border-radius:2px;background:var(--accent)}
+.text-track {position:relative;height:24px;margin-top:.3rem}.timeline-overlay {position:absolute;background:var(--tint);color:var(--accent);border:1px solid var(--line);border-radius:3px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.76rem}
+@media(max-width:1250px){.studio-layout{grid-template-columns:minmax(0,1.5fr) minmax(210px,1fr);grid-template-areas:"preview library" "timeline timeline" "inspector inspector"}.studio-inspector{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.idea-columns,.studio-inspector{grid-template-columns:1fr}.studio-layout{grid-template-columns:1fr;grid-template-areas:"preview" "timeline" "library" "inspector"}.timeline-tools{justify-content:flex-start}}

@@ -1,102 +1,135 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light dark">
-  <title>Launchpad | Creator workspace</title>
-  <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script src="theme.js"></script>
-</head>
-<body>
-  <a class="skip" href="#main">Skip to workspace</a>
-  <aside id="sidebar">
-    <a href="#home" class="brand"><img src="mark.svg" alt="" width="34" height="34">Launchpad</a>
-    <nav aria-label="Features">
-      <div class="nav-group">Workspace</div>
-      <a href="#home" data-icon="home">Dashboard</a>
-      <a href="#scraper" data-icon="search">Content Scraper</a>
-      <a href="#history" data-icon="clock">Scrape History</a>
-      <a href="#groups" data-icon="group">Creator Groups</a>
-      <a href="#organizer" data-icon="board">Content Organizer</a>
-      <a href="#analytics" data-icon="chart">Account Analytics</a>
-      <a href="#editor" data-icon="film">Video Editor</a>
-      <div class="nav-group">Channel tools</div>
-      <a href="#dashboard" data-icon="play">YouTube</a>
-      <a href="#analyzer" data-icon="script">Script Analyzer</a>
-      <div class="nav-bottom"><a href="#settings" data-icon="settings">Settings</a></div>
-    </nav>
-  </aside>
-  <main id="main" tabindex="-1">
-    <header class="topbar"><button id="menu" aria-label="Toggle feature menu" aria-expanded="false" aria-controls="sidebar">Menu</button><span>Launchpad <span class="slash">/</span> <b id="crumb">Content Scraper</b></span><button id="account-pill" data-go="settings">Account</button></header>
-    <div class="stage">
-      <section id="home" class="page"></section>
-      <section id="scraper" class="page active"></section>
-      <section id="history" class="page"></section>
-      <section id="groups" class="page"></section>
-      <section id="organizer" class="page"></section>
-      <section id="analytics" class="page"></section>
-      <section id="editor" class="page"></section>
-      <section id="settings" class="page"></section>
-  <!-- Dashboard / OAuth Page -->
-  <section id="dashboard" class="page">
-    <h2>Your Channel Analytics</h2>
-    <div id="connect-section">
-      <p>Connect your YouTube channel to get personalized Viral Scores.</p>
-      <button class="btn-primary" id="connect-youtube">Connect with YouTube (OAuth)</button>
-    </div>
-    <div id="analytics-section" class="hidden">
-      <div class="stat-grid">
-        <div class="stat-card">
-          <h3>Median Views</h3>
-          <p class="stat-number">12,450</p>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Launchpad | Creator workspace</title>
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to workspace</a>
+    <aside id="sidebar">
+      <a href="#home" class="brand"
+        ><img src="mark.svg" alt="" width="34" height="34" />Launchpad</a
+      >
+      <nav aria-label="Features">
+        <div class="nav-group">Workspace</div>
+        <a href="#home" data-icon="home">Dashboard</a>
+        <a href="#scraper" data-icon="search">Content Scraper</a>
+        <a href="#history" data-icon="clock">Scrape History</a>
+        <a href="#groups" data-icon="group">Creator Groups</a>
+        <a href="#organizer" data-icon="board">Content Organizer</a>
+        <a href="#analytics" data-icon="chart">Account Analytics</a>
+        <a href="#editor" data-icon="film">Video Editor</a>
+        <div class="nav-group">Channel tools</div>
+        <a href="#dashboard" data-icon="play">YouTube</a>
+        <a href="#analyzer" data-icon="script">Script Analyzer</a>
+        <div class="nav-bottom">
+          <a href="#settings" data-icon="settings">Settings</a>
         </div>
-        <div class="stat-card">
-          <h3>Viral Score (Latest)</h3>
-          <p class="stat-number score-good">82/100</p>
-        </div>
-        <div class="stat-card">
-          <h3>Channel Retention</h3>
-          <p class="stat-number">48%</p>
-        </div>
-      </div>
-      <h3>Recent Videos vs. Median</h3>
-      <div class="bar-chart">
-        <div class="bar" style="height: 40%;"><span>Video A</span></div>
-        <div class="bar" style="height: 70%;"><span>Video B</span></div>
-        <div class="bar" style="height: 30%;"><span>Video C</span></div>
-        <div class="bar" style="height: 90%;"><span>Video D</span></div>
-      </div>
-    </div>
-  </section>
+      </nav>
+    </aside>
+    <main id="main" tabindex="-1">
+      <header class="topbar">
+        <button
+          id="menu"
+          aria-label="Toggle feature menu"
+          aria-expanded="false"
+          aria-controls="sidebar"
+        >
+          Menu</button
+        ><span
+          >Launchpad <span class="slash">/</span>
+          <b id="crumb">Content Scraper</b></span
+        ><button id="account-pill" data-go="settings">Account</button>
+      </header>
+      <div class="stage">
+        <section id="home" class="page"></section>
+        <section id="scraper" class="page active"></section>
+        <section id="history" class="page"></section>
+        <section id="groups" class="page"></section>
+        <section id="organizer" class="page"></section>
+        <section id="analytics" class="page"></section>
+        <section id="editor" class="page"></section>
+        <section id="settings" class="page"></section>
+        <!-- Dashboard / OAuth Page -->
+        <section id="dashboard" class="page">
+          <h2 id="yt-channel-title">Your Channel Analytics</h2>
+          <div id="connect-section">
+            <p>
+              Connect your YouTube channel to load your real channel metrics.
+            </p>
+            <button class="btn-primary" id="connect-youtube">
+              Connect with YouTube (OAuth)
+            </button>
+          </div>
+          <div id="analytics-section" class="hidden">
+            <div class="stat-grid">
+              <div class="stat-card">
+                <h3>Median Views</h3>
+                <p class="stat-number" id="yt-median-views">--</p>
+              </div>
+              <div class="stat-card">
+                <h3>Subscribers</h3>
+                <p class="stat-number score-good" id="yt-subscribers">--</p>
+              </div>
+              <div class="stat-card">
+                <h3>Channel Retention (90d)</h3>
+                <p class="stat-number" id="yt-retention">--</p>
+              </div>
+            </div>
+            <h3>Recent Videos</h3>
+            <div class="bar-chart" id="yt-bar-chart"></div>
+          </div>
+        </section>
 
-  <!-- Script Analyzer -->
-  <section id="analyzer" class="page">
-    <h2>Script Analyzer</h2>
-    <p>Paste your script below to check your hook length and time-to-payoff.</p>
-    <textarea id="script-input" placeholder="Paste your script here..."></textarea>
-    <button class="btn-primary" id="analyze-script">Analyze Script</button>
-    <div id="analysis-results" class="hidden">
-      <h3>Analysis Results</h3>
-      <div class="alert alert-warning">
-        ⚠️ Warning: Your hook is too long. The first 3 seconds contain 45 words. Aim for under 15 words.
+        <!-- Script Analyzer -->
+        <section id="analyzer" class="page">
+          <h2>Script Analyzer</h2>
+          <p>
+            Paste your script below to check your hook length and
+            time-to-payoff.
+          </p>
+          <textarea
+            id="script-input"
+            placeholder="Paste your script here..."
+          ></textarea>
+          <button class="btn-primary" id="analyze-script">
+            Analyze Script
+          </button>
+          <div id="analysis-results" class="hidden">
+            <h3>Analysis Results</h3>
+            <div class="alert alert-warning">
+              ⚠️ Warning: Your hook is too long. The first 3 seconds contain 45
+              words. Aim for under 15 words.
+            </div>
+            <div class="alert alert-warning">
+              ⚠️ Warning: Time-to-payoff is 18 seconds. Try to deliver the main
+              value within the first 10 seconds.
+            </div>
+            <div class="alert alert-success">
+              ✅ Good: Your pacing matches your channel's historical top
+              performers.
+            </div>
+          </div>
+        </section>
       </div>
-      <div class="alert alert-warning">
-        ⚠️ Warning: Time-to-payoff is 18 seconds. Try to deliver the main value within the first 10 seconds.
+    </main>
+    <dialog id="modal">
+      <div class="dialog-top">
+        <h2 id="dialog-title"></h2>
+        <button id="dialog-close" class="quiet" aria-label="Close dialog">
+          Close
+        </button>
       </div>
-      <div class="alert alert-success">
-        ✅ Good: Your pacing matches your channel's historical top performers.
-      </div>
-    </div>
-  </section>
-
-    </div>
-  </main>
-  <dialog id="modal"><div class="dialog-top"><h2 id="dialog-title"></h2><button id="dialog-close" class="quiet" aria-label="Close dialog">Close</button></div><div id="dialog-content"></div></dialog>
-  <div id="toast" role="status" aria-live="polite"></div>
-  <noscript>Enable JavaScript to use the workspace.</noscript>
-  <script src="script.js"></script>
-  <script type="module" src="app.js"></script>
-</body>
+      <div id="dialog-content"></div>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <noscript>Enable JavaScript to use the workspace.</noscript>
+    <script src="script.js"></script>
+    <script type="module" src="app.js"></script>
+  </body>
 </html>

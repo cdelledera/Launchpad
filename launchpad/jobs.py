@@ -3,7 +3,7 @@ import math
 import threading
 import time
 from decimal import Decimal
-from . import billing, credential_files, host_tokens
+from . import billing, credential_files, host_tokens, profiles, post_media
 from . import providers as provider
 from .db import db, dump, uid
 from .security import Problem, demand, vault
@@ -39,7 +39,10 @@ def create_scrape(d,user,body,cfg=None):
     demand(active<5,"Five jobs are already active. Wait for one to finish.",429)
     reference=cfg["model"]==provider.IG_REFERENCE
     name="Instagram reference score" if reference else str(body.get("name") or f"{cfg['platform']} · @{cfg['handles'][0]}")
-    submit(d,ws,"reference" if reference else "scrape",name,cfg,item)
+    kind = "profile" if cfg.get("account_id") else "reference" if reference else "scrape"
+    submit(d,ws,kind,name,cfg,item)
+    if kind == "profile":
+        d.run("UPDATE accounts SET profile_job=? WHERE id=? AND ws=?", (item,cfg["account_id"],ws))
     if reference:
         d.run("""INSERT INTO idea_reference_scores(idea_id,job_id,shortcode) VALUES(?,?,?)
                  ON CONFLICT(idea_id) DO UPDATE SET job_id=excluded.job_id,shortcode=excluded.shortcode,breakdown=NULL""",
@@ -50,6 +53,21 @@ def create_scrape(d,user,body,cfg=None):
             d.run("INSERT INTO tasks(job_id,handle,stage) VALUES(?,?,'ready')",(item,"!"+h))
         d.run("INSERT INTO tasks(job_id,handle,stage) VALUES(?,?,'ready')",(item,h))
     return {"id":item}
+
+def account_lookup(d, user, account_id, body, *, quote_only=False):
+    from .workspace import owned
+    ws = user["ws"]
+    account = owned(d, "accounts", ws, account_id)
+    cfg = provider.config({"platform":account["platform"], "handles":[account["handle"]], "limit":1,
+                           "mode":body.get("mode","live"), "funding":body.get("funding","auto"), "days":None})
+    cfg["account_id"] = account_id
+    if quote_only:
+        return billing.quote(d,ws,cfg)
+    d.run("UPDATE accounts SET profile_job=profile_job WHERE id=? AND ws=?", (account_id,ws))
+    active = d.one("""SELECT j.id FROM accounts a JOIN jobs j ON j.id=a.profile_job
+                      WHERE a.ws=? AND a.id=? AND j.status IN ('Queued','Running')""",(ws,account_id))
+    return {"id":active["id"]} if active else create_scrape(d,user,body,cfg)
+
 
 def reference_request(d,user,idea_id,action,body):
     from .workspace import owned
@@ -78,7 +96,7 @@ def reference_request(d,user,idea_id,action,body):
     demand(funding in ("auto","workspace","shared","testing"),"Unrecognized funding source.")
     cfg=dict(platform="Instagram",model=provider.IG_REFERENCE,mode="live",funding=funding,
              reference_url=url,idea_id=idea_id,handles=[code],limit=1,lookup=False,
-             media=["All"],days=None,start="",end="",budget=0.10)
+             media=["All"],days=None,start="",end="")
     if draft["source_id"]:
         source=owned(d,"posts",ws,draft["source_id"])
         original=provider.instagram_permalink(source["url"])
@@ -103,15 +121,35 @@ def history(d,ws,kind,limit=100,offset=0,search=""):
     sql+=" ORDER BY created DESC,id DESC LIMIT ? OFFSET ?"
     return [job_record(r) for r in d.all(sql,(*args,limit,offset))]
 
+def current_post(post):
+    grade = post["breakdown"]
+    model = provider.IG_PROFILE if post["platform"] == "Instagram" else provider.TIKTOK
+    if grade.get("model") != model or model == provider.IG_PROFILE and grade.get("score_max") != 10:
+        post["breakdown"] = provider.score(grade["metrics"], post["platform"], grade["states"], model)
+    return post
+
+
 def result_rows(d,ws,item):
-    return [dict(json.loads(r["payload"]),id=r["post_id"],observed=r["observed"],snapshot_id=r["id"])
+    return [post_media.present(dict(current_post(json.loads(r["payload"])),id=r["post_id"],observed=r["observed"],snapshot_id=r["id"]))
             for r in d.all("SELECT * FROM observations WHERE ws=? AND job_id=? ORDER BY observed DESC,id",(ws,item))]
+
+def result_profiles(d, job, posts):
+    cfg = json.loads(job["config"])
+    profiles_by_handle = {}
+    for row in d.all("SELECT handle,profile_detail FROM tasks WHERE job_id=? AND profile_detail IS NOT NULL ORDER BY handle", (job["id"],)):
+        profiles_by_handle[row["handle"]] = json.loads(row["profile_detail"])
+    for post in posts:
+        if post["handle"] not in profiles_by_handle:
+            profiles_by_handle[post["handle"]] = {"followers": post["breakdown"]["metrics"]["followers"], "updated":post["observed"]}
+    return [dict(detail,handle=h,platform=cfg["platform"],mode=cfg["mode"],profile_url=provider.profile_url(cfg["platform"],h))
+            for h,detail in profiles_by_handle.items()]
+
 
 def creator_baseline(d,ws,snapshot):
     row=d.one("""SELECT o.post_id,o.observed,o.payload,p.platform,p.handle,p.media,p.mode FROM observations o
                  JOIN posts p ON p.id=o.post_id WHERE o.ws=? AND o.id=?""",(ws,snapshot))
     demand(row,"Snapshot not found.",404)
-    grade=json.loads(row["payload"])["breakdown"]
+    grade=current_post(json.loads(row["payload"]))["breakdown"]
     if grade["score"] is None: return {"n":0,"percentile":None}
     rows=d.all("""SELECT o.post_id,o.payload FROM observations o JOIN posts p ON p.id=o.post_id
                   WHERE o.ws=? AND p.platform=? AND p.handle=? AND p.media=? AND p.mode=?
@@ -119,7 +157,7 @@ def creator_baseline(d,ws,snapshot):
                (ws,row["platform"],row["handle"],row["media"],row["mode"],row["post_id"],row["observed"]))
     scores={}
     for obs in rows:
-        g=json.loads(obs["payload"])["breakdown"]
+        g=current_post(json.loads(obs["payload"]))["breakdown"]
         if g["score"] is not None and g["comparison_group"]==grade["comparison_group"]:
             scores.setdefault(obs["post_id"],g["score"])
     values=list(scores.values()); n=len(values); value=grade["score"]
@@ -133,8 +171,9 @@ def keep_post(d,job,cfg,post,now,location):
                  SET published=excluded.published,url=excluded.url,detail=excluded.detail,media=excluded.media RETURNING id""",
               (uid(),ws,cfg["platform"],post["external_id"],cfg["mode"],post["handle"],post["media"],post["published"],
                post["url"],dump({k:v for k,v in post.items() if k!="breakdown"})))
-    d.run("""INSERT INTO creators VALUES(?,?,?,?,?,?) ON CONFLICT(ws,platform,handle,mode)
-             DO UPDATE SET updated=excluded.updated""",(ws,cfg["platform"],post["handle"],cfg["mode"],post["profile_url"],now))
+    if not cfg.get("model"):
+        count = post["breakdown"]["metrics"].get("followers")
+        profiles.record(d, job, cfg, post["handle"], {"followers":count} if count is not None else {}, now)
     report=post["breakdown"]
     inserted=d.run("INSERT INTO observations VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(job_id,post_id) DO NOTHING",
                    (uid(),ws,row["id"],item,now,dump(dict(post,provenance=location,mode=cfg["mode"])),report["score"],report["method"]))
@@ -162,7 +201,7 @@ def reported_cost(run):
     return value if type(value) in (float,int) and math.isfinite(value) and value>=0 else None
 
 def task_update(job,task,**values):
-    allowed={"stage","remote_id","dataset","key_id","cursor_pos","found","saved","cost","note","profile_count"}
+    allowed={"stage","remote_id","dataset","key_id","cursor_pos","found","saved","cost","note","profile_count","media_store"}
     assert set(values)<=allowed
     with db() as d:
         d.run("UPDATE tasks SET "+",".join(k+"=?" for k in values)+" WHERE job_id=? AND handle=?",
@@ -182,18 +221,21 @@ def start_actor(job,cfg,task):
         with db() as d:
             key_ids = [row["id"] for row in d.all("SELECT id FROM credentials WHERE ws=? ORDER BY created,id",(ws,))]
     profile=task["handle"].startswith("!")
-    if "pricing" in cfg:
-        cap=cfg["pricing"]["profile_cap_micros" if profile else "post_cap_micros"]/billing.MICRO_USD
-    else:
-        calls=len(cfg["handles"])*(2 if cfg["lookup"] else 1)
-        cap=int(cfg["budget"]*billing.MICRO_USD/calls)/billing.MICRO_USD
+    options = {"waitForFinish": 0, "timeout": 1200}
+    pricing = cfg.get("pricing", {})
+    bound = pricing.get("profile_cap_micros" if profile else "post_cap_micros")
+    if bound is None and "budget" in cfg and not pricing:
+        calls = len(cfg["handles"]) * (2 if cfg["lookup"] else 1)
+        bound = int(cfg["budget"] * billing.MICRO_USD / calls)
+    if bound is not None:
+        options["maxTotalChargeUsd"] = format(bound / billing.MICRO_USD, ".6f")
     payload=provider.actor_input(cfg,task["handle"].lstrip("!"),job["created"],profile)
     for key_id in key_ids:
         with db() as d: key=secret_for(d,ws,key_id)
         task_update(job,task,stage="submitting",key_id=key_id,cost=None)
         try:
             data=provider.remote("POST","actors/"+provider.actor_id(cfg)+"/runs",key,payload,
-                                 {"waitForFinish":0,"timeout":1200,"maxTotalChargeUsd":format(cap,".6f")})
+                                 options)
         except provider.ProviderError as exc:
             if exc.status==401:
                 task_update(job,task,stage="ready",key_id=None,cost=0)
@@ -207,7 +249,7 @@ def start_actor(job,cfg,task):
         if not run.get("id"):
             task_update(job,task,stage="failed",note="Missing upstream run ID. Check the Apify console before rerunning.")
             return
-        task_update(job,task,stage="poll",remote_id=run["id"],dataset=run.get("defaultDatasetId"))
+        task_update(job,task,stage="poll",remote_id=run["id"],dataset=run.get("defaultDatasetId"),media_store=run.get("defaultKeyValueStoreId"))
         return
     task_update(job,task,stage="failed",cost=0,note="No available Apify key was accepted.")
 
@@ -244,6 +286,27 @@ def ingest(job,cfg,task,rows,finished,observed):
         entries=[(i,None,raw) for i,raw in enumerate(rows)]
         invalid_page=bool(rows) and all(isinstance(r,dict) and (r.get("error") or r.get("success") is False) for r in rows)
     with db() as d:
+        seen_profile = None
+        for row in rows:
+            details = profiles.extract(cfg["platform"], row, task["handle"])
+            if details is not None:
+                seen_profile = {**details, **(seen_profile or {})}
+        if seen_profile is None and not cfg.get("account_id") and not rows and finished and task["stage"] != "partial_dataset" and not invalid_page and not task.get("profile_detail"):
+            seen_profile = {}
+        if seen_profile is not None:
+            prior = json.loads(task.get("profile_detail") or "{}")
+            snapshot = dict(prior, **seen_profile)
+            d.run("UPDATE tasks SET profile_detail=? WHERE job_id=? AND handle=?",
+                  (dump(dict(snapshot,updated=observed)), job["id"], task["handle"]))
+            profiles.record(d, job, cfg, task["handle"], seen_profile, observed)
+        if cfg.get("account_id"):
+            done = seen_profile is not None or finished
+            stage = ("done" if seen_profile is not None else "failed") if done else task["stage"]
+            note = "Account details were unavailable from the provider." if stage == "failed" else ""
+            d.run("UPDATE tasks SET stage=?,found=?,saved=?,cursor_pos=?,note=? WHERE job_id=? AND handle=?",
+                  (stage, int(seen_profile is not None), int(seen_profile is not None), task["cursor_pos"]+dataset_count,
+                   note, job["id"], task["handle"]))
+            return
         profile_row=d.one("SELECT profile_count FROM tasks WHERE job_id=? AND handle=?",(job["id"],"!"+task["handle"]))
         followers=profile_row["profile_count"] if profile_row else None
         saved=task["saved"]
@@ -280,7 +343,8 @@ def advance(job):
         t=d.one("SELECT * FROM tasks WHERE job_id=? AND stage NOT IN ('done','failed') ORDER BY handle LIMIT 1",(job["id"],))
     if not t: return 0
     try:
-        if job["canceled"] or time.time()-job["created"]>7200:
+        legacy_timeout = not cfg.get("pricing", {}).get("unlimited") and time.time()-job["created"]>7200
+        if job["canceled"] or legacy_timeout:
             note="Canceled." if job["canceled"] else "Local job time limit exceeded."
             cost=t["cost"]
             if t["remote_id"] and t["stage"] in ("poll","aborting"):
@@ -314,7 +378,8 @@ def advance(job):
         elif cfg["mode"]=="demo":
             rows=list(provider.fixtures(cfg["platform"],t["handle"],job["created"],cfg["limit"]))
             if cfg.get("model")==provider.IG_PROFILE:
-                rows=[{"username":t["handle"],"followersCount":5000,"latestPosts":rows}]
+                rows=[{"username":t["handle"],"fullName":"Demo creator","followersCount":5000,"followsCount":240,
+                       "postsCount":80,"about":{"date_joined":"March 2021"},"verified":False,"latestPosts":rows}]
             ingest(job,cfg,t,rows,True,job["created"])
         elif t["stage"]=="ready":
             start_actor(job,cfg,t)

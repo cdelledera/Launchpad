@@ -13,7 +13,7 @@ from . import billing, credential_files, jobs, video, export_store, youtube_oaut
 from .db import ROOT, db, dump, uid
 from .scoring import MODELS, PLATFORMS, formula_catalog, score
 from .security import GUEST_DAYS, Problem, account, cookie_token, demand, digest, key_info, password_hash, rate, session
-
+from . import billing, credential_files, jobs, video, export_store, youtube_oauth, script_analyzer, workspace as space
 WEB=ROOT/"web"
 SECURITY=[("X-Content-Type-Options","nosniff"),("Referrer-Policy","no-referrer"),
           ("X-Frame-Options","DENY"),("Cache-Control","no-store"),
@@ -97,6 +97,7 @@ def route(env):
         demand(env.get("HTTP_ORIGIN",origin)==origin and env.get("HTTP_X_LAUNCHPAD")=="1","Request origin rejected.",403)
     if path=="/api/health" and action=="GET": return response({"status":"ready"})
     if path=="/api/status" and action=="GET": return response({"connected":youtube_oauth.is_connected()})
+    if path=="/api/youtube/analytics" and action=="GET": return response(youtube_oauth.fetch_analytics())
     if path=="/api/formulas.csv" and action=="GET":
         platform=query.get("platform",["Instagram"])[0]; demand(platform in PLATFORMS,"Choose a platform.")
         model=query.get("model",[None])[0]
@@ -104,6 +105,7 @@ def route(env):
         return 200,[("Content-Type","text/csv; charset=utf-8"),("Content-Disposition",f'attachment; filename="{model or platform}-formulas.csv"')],formula_catalog(platform,model)
     upload=kind=="assets" and not ident and action=="POST"
     data=body(env) if writing and not upload else {}
+    if path=="/api/analyze-script" and action=="POST": return response(script_analyzer.analyze(data.get("script","")))
     if kind=="auth" and action=="POST" and ident in ("signup","login","guest"):
         # Failed attempts count too, independently from the credential transaction.
         bucket="guest:" if ident=="guest" else "auth:"
@@ -160,6 +162,21 @@ def route(env):
                 d.run("DELETE FROM credentials WHERE id=? AND ws=?",(ident,ws)); d.audit(ws,"credential.remove")
                 credential_files.remove_after_commit(d,ws,ident)
                 return response({"removed":True})
+        if kind == "competitors" and action == "GET" and not ident:
+            return response({"profiles": jobs.profiles.directory(d,ws)})
+        if kind == "post-media" and action == "GET":
+            snapshot = space.owned(d,"observations",ws,ident)
+            auth = None
+            if sub in ("preview","thumbnail","post","audio"):
+                handle = json.loads(snapshot["payload"])["handle"]
+                task = d.one("""SELECT t.media_store,t.key_id,j.config,j.ws FROM tasks t JOIN jobs j ON j.id=t.job_id
+                                WHERE j.ws=? AND j.id=? AND t.handle=?""",(ws,snapshot["job_id"],handle))
+                if task and task["media_store"] and task["key_id"]:
+                    auth = (task["media_store"], lambda: jobs.secret_for(d,jobs.key_workspace(task,json.loads(task["config"])),task["key_id"]))
+            return jobs.post_media.download(snapshot["payload"],sub,auth)
+        if kind == "accounts" and action == "POST" and sub in ("profile","profile-quote"):
+            quote_only = sub == "profile-quote"
+            return response(jobs.account_lookup(d,user,ident,data,quote_only=quote_only),200 if quote_only else 202)
         if kind=="groups":
             if action=="GET": return response({"groups":space.groups(d,ws)})
             if action in ("POST","PUT"): return response(space.save_group(d,ws,data,ident))
@@ -174,7 +191,9 @@ def route(env):
                 return response({"jobs":rows[:limit],"next_offset":offset+limit if len(rows)>limit else None})
             j=space.owned(d,"jobs",ws,ident)
             if action=="GET":
-                if sub=="results": return response({"posts":jobs.result_rows(d,ws,ident)})
+                if sub=="results":
+                    posts=jobs.result_rows(d,ws,ident)
+                    return response({"posts":posts,"profiles":jobs.result_profiles(d,j,posts) if j["kind"]=="scrape" else []})
                 return response(jobs.job_record(j))
             if action=="POST" and sub=="cancel":
                 demand(j["status"] not in jobs.TERMINAL,"Job has already finished.",409)
@@ -211,7 +230,17 @@ def route(env):
                 space.owned(d,"ideas",ws,ident); d.run("DELETE FROM ideas WHERE ws=? AND id=?",(ws,ident)); return response({"removed":True})
         if kind=="analytics" and action=="GET": return response(space.analytics(d,ws))
         if kind=="comparisons" and ident and action=="GET": return response(jobs.creator_baseline(d,ws,ident))
-        if kind=="accounts" and action=="POST" and not ident: return response(space.add_account(d,ws,data),201)
+        if kind=="accounts" and action=="POST" and ident=="profile-quote" and not sub:
+            cfg = jobs.provider.config({"platform":data.get("platform"),"handles":data.get("handle"),
+                                        "limit":1,"days":None,"mode":data.get("mode","live"),"funding":data.get("funding","auto")})
+            cfg["account_id"] = "preview"
+            return response(billing.quote(d,ws,cfg))
+        if kind=="accounts" and action=="POST" and not ident:
+            result = space.add_account(d,ws,data)
+            if data.get("profile_mode") in ("live","demo"):
+                lookup = dict(data, mode=data["profile_mode"])
+                result["profile_job"] = jobs.account_lookup(d,user,result["id"],lookup)["id"]
+            return response(result,201)
         if kind=="accounts" and action=="POST" and sub=="observations": return response(space.add_followers(d,ws,ident,data))
         if kind=="published" and action=="POST": return response(space.posted(d,ws,data,ident))
         if kind in ("accounts","published") and action=="DELETE":

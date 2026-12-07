@@ -6,7 +6,7 @@ export const PLATFORMS=["Instagram","TikTok"];
 export const FORMATS={Instagram:["Reel","Image","Carousel","Video"],TikTok:["Video","Slideshow"]};
 export const FIELDS=["views","followers","age_hours","plays","likes","comments","saves","shares","reposts"];
 export const LABELS={views:"Views",followers:"Followers",age_hours:"Post age (hours)",plays:"Independent plays",likes:"Likes",comments:"Comments",saves:"Saves",shares:"Shares",reposts:"Reposts"};
-export const METHODS={view_reach:"View reach",play_reach:"Play reach",interaction_per_follower:"Interactions / follower",interaction_per_exposure:"Interactions / exposure",profile_signals:"Views and interactions per follower",profile_interactions:"Profile interactions per follower",profile_engagement_rate:"Profile interactions per view",insufficient:"Insufficient evidence",conflicting_zero:"Conflicting measurements"};
+export const METHODS={mini_engagement:"Instagram engagement",view_reach:"View reach",play_reach:"Play reach",interaction_per_follower:"Interactions / follower",interaction_per_exposure:"Interactions / exposure",profile_signals:"Views and interactions per follower",profile_interactions:"Profile interactions per follower",profile_engagement_rate:"Profile interactions per view",insufficient:"Insufficient evidence",conflicting_zero:"Conflicting measurements"};
 export const fmt=n=>n==null?"Unavailable":new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(n);
 export const date=n=>n==null?"Unknown":new Date(n*1000).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
 export const localDate=(seconds=Date.now()/1000)=>{const d=new Date(seconds*1000);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
@@ -99,14 +99,25 @@ export function readMetrics(root){
     metrics[k]=el.value===""?null:Number(el.value);const status=val("s_"+k,root);if(status!=="auto")reasons[k]=status
   }return {metrics,reasons}
 }
+export function profileFacts(p){
+  const counts=[["Followers","followers"],["Following","following"],["Posts","posts"],["Total likes","total_likes"],["Friends","friends"],["Liked posts","liked_posts"],["Highlights","highlights"],["IGTV videos","igtv"]];
+  const text=[["Account created",p.joined||"Not reported"],["Country",p.country],["Category",p.category],["Account ID",p.account_id],
+    ["Verified",p.verified==null?null:p.verified?"Yes":"No"],["Private",p.private==null?null:p.private?"Yes":"No"],["Business",p.business==null?null:p.business?"Yes":"No"]];
+  return `<dl class="profile-facts">${[...counts.filter(([,k],i)=>i<2||p[k]!=null).map(([label,k])=>[label,p[k]==null?"Not reported":fmt(p[k])]),...text.filter(([,v])=>v!=null)].map(([label,v])=>`<div><dt>${esc(label)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>${p.biography?`<p>${esc(p.biography)}</p>`:""}${p.website?link(p.website,"Website"):""}`;
+}
+export function scoreFields(g){
+  if(g.model==="instagram-profile")return ["likes","comments","followers"];
+  if(g.model==="tiktok-post")return ["views","likes","comments","saves","shares","followers","age_hours"];
+  return FIELDS;
+}
 export function breakdown(g){
-  if(!g)return "";const rows=[["Weighted engagement",fmt(g.weighted_engagement)],["Exposure / follower",fmt(g.exposure_per_follower)],
+  if(!g)return "";const rows=g.model==="instagram-profile"?[["Engagement per follower",g.engagement_rate==null?"Unavailable":fmt(100*g.engagement_rate)+"%"],["Comments per like",g.comment_rate==null?"Unavailable":fmt(100*g.comment_rate)+"%"]]:[["Weighted engagement",fmt(g.weighted_engagement)],["Exposure / follower",fmt(g.exposure_per_follower)],
     ["Observed engagement rate",g.engagement_rate==null?"Unavailable":fmt(100*g.engagement_rate)+"%"],["Age multiplier",g.age_adjustment==null?"Omitted":fmt(g.age_adjustment)],
     ...(!g.model?[["Replay bonus",g.play_adjustment==null?"Omitted":fmt(100*g.play_adjustment)+"%"]]:[])];
   return `<div class="badges">${badge(METHODS[g.method],true)} ${badge(g.observed+" of "+(g.applicable??g.total)+" applicable inputs observed")} ${badge(g.version)}</div>
-    <strong class="hero-stat">${g.score==null?"N/A":fmt(g.score)+" / 100"}</strong><div class="formula">${esc(g.formula)}</div>
+    <strong class="hero-stat">${g.score==null?"N/A":fmt(g.score)+" / "+(g.score_max||100)}</strong><div class="formula">${esc(g.formula)}</div>
     ${rows.map(([k,v])=>`<div class="metric-row"><span>${k}</span><strong>${v}</strong></div>`).join("")}
-    <p class="hint">${g.explanation.map(esc).join(" ")}</p><details><summary>Inputs and availability</summary><table><thead><tr><th>Metric</th><th>Count</th><th>Availability</th></tr></thead><tbody>${FIELDS.map(k=>`<tr><td>${k==="plays"&&g.model?"Plays":LABELS[k]}</td><td>${g.metrics[k]??"n/a"}</td><td>${esc(g.states[k].replaceAll("_"," "))}</td></tr>`).join("")}</tbody></table>
+    <p class="hint">${g.explanation.map(esc).join(" ")}</p><details><summary>Inputs and availability</summary><table><thead><tr><th>Metric</th><th>Count</th><th>Availability</th></tr></thead><tbody>${scoreFields(g).map(k=>`<tr><td>${k==="plays"&&g.model?"Plays":LABELS[k]}</td><td>${g.metrics[k]??"n/a"}</td><td>${esc(g.states[k].replaceAll("_"," "))}</td></tr>`).join("")}</tbody></table>
     <p class="hint">Comparison group: ${esc(g.comparison_group)}. Compare scores within this group.</p></details>`
 }
 export function csvFile(name,records){

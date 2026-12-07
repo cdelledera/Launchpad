@@ -16,7 +16,7 @@ function cards(){
   const query=filters.q.toLowerCase();
   const list=items.filter(i=>{
     if(filters.status&&i.status!==filters.status||filters.type&&i.type!==filters.type)return false;
-    const terms=[ideaName(i),i.caption,i.reference?.concept,i.reference?.url,i.finished_url,
+    const terms=[ideaName(i),i.caption,i.reference?.concept,i.reference?.concept_2,i.reference?.concept_3,i.reference?.url,i.finished_url,
       ...(i.custom_fields||[]).flatMap(f=>[f.name,f.value])];
     return !query||terms.join(" ").toLowerCase().includes(query);
   });
@@ -30,7 +30,7 @@ function cards(){
     const content=detail("Overall idea",esc(i.overall))+detail("Caption",esc(i.caption))+
       detail("Finished link",planLink(i.finished_url,"Open finished link"))+
       detail("Reference link",sampleLink?esc(ref.url):planLink(ref.url,"Open reference"))+
-      detail("Reference concept",esc(ref.concept))+notes;
+      detail("Reference concept",esc(ref.concept))+detail("Reference concept 2",esc(ref.concept_2))+detail("Reference concept 3",esc(ref.concept_3))+notes;
     return `<article class="panel"><div class="badges">${i.platform?badge(i.platform):""}${badge(i.type)}${badge(i.status,true)}</div>
       <h3 class="section-gap">${esc(ideaName(i).slice(0,100))}</h3><p class="meta">Edited ${date(i.updated)}</p>
       ${content?"<details><summary>Plan details</summary>"+content+"</details>":""}
@@ -71,7 +71,8 @@ function getBody(){
     source_id:active.source_id,snapshot_id:active.snapshot_id,overall:values.overall||"",caption:values.caption||"",
     finished_url:values.finished_url||"",custom_fields:extras.map(x=>({scope:x.scope,
       name:values["extra_name_"+x.key]??x.name,value:values["extra_value_"+x.key]??x.value}))};
-  if(active.type==="Reference")b.reference={url:values.ref_url||"",concept:values.ref_concept||""};
+  if(active.type==="Reference")b.reference={url:values.ref_url||"",concept:values.ref_concept||"",
+    concept_2:values.ref_concept_2||"",concept_3:values.ref_concept_3||""};
   return b;
 }
 function dirty(){
@@ -128,7 +129,7 @@ on("score-reference",async()=>{
   if(!reviewedReference)reviewedReference={request_id:crypto.randomUUID(),reference_url:url};
   Object.assign(reviewedReference,{price_version:q.version,max_credits:q.max_credits,funding:q.source});
   const price=q.source==="demo"?"Demo fixture · 0 credits · No Apify charge":
-    `${q.max_credits?"Up to "+q.max_credits:"0"} Launchpad credits · Apify spending cap $${(q.cap_micros/1e6).toFixed(4)}`;
+    `${q.estimated_credits} estimated credits · ${q.unlimited?"Unlimited test balance":"Maximum reservation "+q.max_credits+" credits"}`;
   $("#reference-result").innerHTML=`<p>${price}</p>`+
     button("Run reference score","run-reference","","primary");
 });
@@ -145,9 +146,11 @@ function openIdea(i){
   active=i;changed=false;revision=0;chain=Promise.resolve();clearTimeout(timer);
   extras=(i.custom_fields||[]).map(f=>({...f,key:++nextField}));
   const ref=i.reference||{};
-  const reference=i.type==="Reference"?`<fieldset class="reference-fields tools"><legend>Reference</legend>
+  const reference=i.type==="Reference"?`<fieldset class="reference-fields tools"><legend>Reference idea</legend>
       ${field("Reference link","ref_url",ref.url||"","text",'inputmode="url" maxlength="12000"')}
-      ${area("Reference concept","ref_concept",ref.concept||"",2)}${additional("reference")}
+      ${area("Reference concept","ref_concept",ref.concept||"",2)}
+      ${area("Reference concept 2","ref_concept_2",ref.concept_2||"",2)}
+      ${area("Reference concept 3","ref_concept_3",ref.concept_3||"",2)}${additional("reference")}
       <details><summary>Reference video score</summary><div class="tools section-gap">
       <p class="hint">Score a public Instagram post or Reel. Any reference link still saves with your idea.</p>
       <div>${button("Calculate reference score","score-reference")}</div><div id="reference-result" aria-live="polite"></div>
@@ -155,11 +158,11 @@ function openIdea(i){
     </fieldset>`:"";
   const grade=i.breakdown?'<details><summary>Original saved score</summary>'+breakdown(i.breakdown)+'</details>':"";
   dialog((i.id?"Edit ":"New ")+i.type.toLowerCase()+" idea",
-    `<form id="idea-form" class="tools">${area("Overall idea","overall",i.overall||"",3)}
+    `<form id="idea-form" class="tools"><div class="${reference?"idea-columns":"tools"}">${reference}<fieldset class="tools plan-fields">${reference?"<legend>Your new idea</legend>":""}${area("Overall idea","overall",i.overall||"",3)}
       ${area("Caption","caption",i.caption||"",2)}
       <div class="grid2">${select("Status","status",statuses,i.status)}
       ${field("Finished link","finished_url",i.finished_url||"","text",'inputmode="url" maxlength="12000"')}</div>
-      ${additional("plan")}${reference}${grade}
+      ${additional("plan")}</fieldset></div>${grade}
       <div class="actions">${button("Save draft","save-idea","","primary")}<span class="hint" id="autosave-info" aria-live="polite">
       ${i.id?"Saved "+date(i.updated):"Draft autosaves after your first edit."}</span></div></form>`,
     async()=>{await saveDraft();resetReference();active=null});

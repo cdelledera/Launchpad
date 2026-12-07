@@ -1,244 +1,28 @@
-version,platform,views,followers,age_hours,likes,comments,scenario,method,equation
-LP-3.0/instagram-profile,Instagram,unknown,unknown,unknown,unknown,unknown,S:?????????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,unknown,unknown,zero,S:?????0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,unknown,unknown,positive,S:?????+???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,unknown,zero,unknown,S:????0????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,unknown,zero,zero,S:????00???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,unknown,zero,positive,S:????0+???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,unknown,positive,unknown,S:????+????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,unknown,positive,zero,S:????+0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,unknown,positive,positive,S:????++???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,zero,unknown,unknown,S:??0??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,zero,unknown,zero,S:??0??0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,zero,unknown,positive,S:??0??+???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,zero,zero,unknown,S:??0?0????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,zero,zero,zero,S:??0?00???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,zero,zero,positive,S:??0?0+???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,zero,positive,unknown,S:??0?+????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,zero,positive,zero,S:??0?+0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,zero,positive,positive,S:??0?++???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,positive,unknown,unknown,S:??+??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,positive,unknown,zero,S:??+??0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,positive,unknown,positive,S:??+??+???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,positive,zero,unknown,S:??+?0????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,positive,zero,zero,S:??+?00???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,positive,zero,positive,S:??+?0+???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,positive,positive,unknown,S:??+?+????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,positive,positive,zero,S:??+?+0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,unknown,positive,positive,positive,S:??+?++???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,unknown,unknown,unknown,S:?0???????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,unknown,unknown,zero,S:?0???0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,unknown,unknown,positive,S:?0???+???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,unknown,zero,unknown,S:?0??0????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,unknown,zero,zero,S:?0??00???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,unknown,zero,positive,S:?0??0+???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,unknown,positive,unknown,S:?0??+????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,unknown,positive,zero,S:?0??+0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,unknown,positive,positive,S:?0??++???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,zero,unknown,unknown,S:?00??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,zero,unknown,zero,S:?00??0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,zero,unknown,positive,S:?00??+???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,zero,zero,unknown,S:?00?0????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,zero,zero,zero,S:?00?00???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,zero,zero,positive,S:?00?0+???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,zero,positive,unknown,S:?00?+????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,zero,positive,zero,S:?00?+0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,zero,positive,positive,S:?00?++???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,positive,unknown,unknown,S:?0+??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,positive,unknown,zero,S:?0+??0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,positive,unknown,positive,S:?0+??+???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,positive,zero,unknown,S:?0+?0????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,positive,zero,zero,S:?0+?00???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,positive,zero,positive,S:?0+?0+???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,positive,positive,unknown,S:?0+?+????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,positive,positive,zero,S:?0+?+0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,zero,positive,positive,positive,S:?0+?++???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,positive,unknown,unknown,unknown,S:?+???????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,positive,unknown,unknown,zero,S:?+???0???,profile_interactions,x = (2×comments)/(0.05×followers); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,unknown,positive,unknown,unknown,positive,S:?+???+???,profile_interactions,x = (2×comments)/(0.05×followers); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,unknown,positive,unknown,zero,unknown,S:?+??0????,profile_interactions,x = (likes)/(0.05×followers); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,unknown,positive,unknown,zero,zero,S:?+??00???,profile_interactions,x = (likes + 2×comments)/(0.05×followers); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,unknown,positive,unknown,zero,positive,S:?+??0+???,profile_interactions,x = (likes + 2×comments)/(0.05×followers); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,unknown,positive,unknown,positive,unknown,S:?+??+????,profile_interactions,x = (likes)/(0.05×followers); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,unknown,positive,unknown,positive,zero,S:?+??+0???,profile_interactions,x = (likes + 2×comments)/(0.05×followers); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,unknown,positive,unknown,positive,positive,S:?+??++???,profile_interactions,x = (likes + 2×comments)/(0.05×followers); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,unknown,positive,zero,unknown,unknown,S:?+0??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,positive,zero,unknown,zero,S:?+0??0???,profile_interactions,"x = (2×comments)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,zero,unknown,positive,S:?+0??+???,profile_interactions,"x = (2×comments)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,zero,zero,unknown,S:?+0?0????,profile_interactions,"x = (likes)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,zero,zero,zero,S:?+0?00???,profile_interactions,"x = (likes + 2×comments)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,zero,zero,positive,S:?+0?0+???,profile_interactions,"x = (likes + 2×comments)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,zero,positive,unknown,S:?+0?+????,profile_interactions,"x = (likes)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,zero,positive,zero,S:?+0?+0???,profile_interactions,"x = (likes + 2×comments)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,zero,positive,positive,S:?+0?++???,profile_interactions,"x = (likes + 2×comments)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,positive,unknown,unknown,S:?++??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,unknown,positive,positive,unknown,zero,S:?++??0???,profile_interactions,"x = (2×comments)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,positive,unknown,positive,S:?++??+???,profile_interactions,"x = (2×comments)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,positive,zero,unknown,S:?++?0????,profile_interactions,"x = (likes)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,positive,zero,zero,S:?++?00???,profile_interactions,"x = (likes + 2×comments)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,positive,zero,positive,S:?++?0+???,profile_interactions,"x = (likes + 2×comments)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,positive,positive,unknown,S:?++?+????,profile_interactions,"x = (likes)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,positive,positive,zero,S:?++?+0???,profile_interactions,"x = (likes + 2×comments)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,unknown,positive,positive,positive,positive,S:?++?++???,profile_interactions,"x = (likes + 2×comments)/(0.05×followers) × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,zero,unknown,unknown,unknown,unknown,S:0????????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,unknown,unknown,unknown,zero,S:0????0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,unknown,unknown,unknown,positive,S:0????+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,unknown,zero,unknown,S:0???0????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,unknown,unknown,zero,zero,S:0???00???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,unknown,unknown,zero,positive,S:0???0+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,unknown,positive,unknown,S:0???+????,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,unknown,positive,zero,S:0???+0???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,unknown,positive,positive,S:0???++???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,zero,unknown,unknown,S:0?0??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,unknown,zero,unknown,zero,S:0?0??0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,unknown,zero,unknown,positive,S:0?0??+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,zero,zero,unknown,S:0?0?0????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,unknown,zero,zero,zero,S:0?0?00???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,unknown,zero,zero,positive,S:0?0?0+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,zero,positive,unknown,S:0?0?+????,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,zero,positive,zero,S:0?0?+0???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,zero,positive,positive,S:0?0?++???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,positive,unknown,unknown,S:0?+??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,unknown,positive,unknown,zero,S:0?+??0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,unknown,positive,unknown,positive,S:0?+??+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,positive,zero,unknown,S:0?+?0????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,unknown,positive,zero,zero,S:0?+?00???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,unknown,positive,zero,positive,S:0?+?0+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,positive,positive,unknown,S:0?+?+????,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,positive,positive,zero,S:0?+?+0???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,unknown,positive,positive,positive,S:0?+?++???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,unknown,unknown,unknown,S:00???????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,zero,unknown,unknown,zero,S:00???0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,zero,unknown,unknown,positive,S:00???+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,unknown,zero,unknown,S:00??0????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,zero,unknown,zero,zero,S:00??00???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,zero,unknown,zero,positive,S:00??0+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,unknown,positive,unknown,S:00??+????,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,unknown,positive,zero,S:00??+0???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,unknown,positive,positive,S:00??++???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,zero,unknown,unknown,S:000??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,zero,zero,unknown,zero,S:000??0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,zero,zero,unknown,positive,S:000??+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,zero,zero,unknown,S:000?0????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,zero,zero,zero,zero,S:000?00???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,zero,zero,zero,positive,S:000?0+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,zero,positive,unknown,S:000?+????,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,zero,positive,zero,S:000?+0???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,zero,positive,positive,S:000?++???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,positive,unknown,unknown,S:00+??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,zero,positive,unknown,zero,S:00+??0???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,zero,positive,unknown,positive,S:00+??+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,positive,zero,unknown,S:00+?0????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,zero,positive,zero,zero,S:00+?00???,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,zero,zero,positive,zero,positive,S:00+?0+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,positive,positive,unknown,S:00+?+????,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,positive,positive,zero,S:00+?+0???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,zero,positive,positive,positive,S:00+?++???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,unknown,unknown,unknown,S:0+???????,view_reach,x = views/followers; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,zero,positive,unknown,unknown,zero,S:0+???0???,profile_signals,x = ((2×comments)/(0.05×followers) + views/followers)/2; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,zero,positive,unknown,unknown,positive,S:0+???+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,unknown,zero,unknown,S:0+??0????,profile_signals,x = ((likes)/(0.05×followers) + views/followers)/2; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,zero,positive,unknown,zero,zero,S:0+??00???,profile_signals,x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,zero,positive,unknown,zero,positive,S:0+??0+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,unknown,positive,unknown,S:0+??+????,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,unknown,positive,zero,S:0+??+0???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,unknown,positive,positive,S:0+??++???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,zero,unknown,unknown,S:0+0??????,view_reach,"x = views/followers × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,zero,positive,zero,unknown,zero,S:0+0??0???,profile_signals,"x = ((2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,zero,positive,zero,unknown,positive,S:0+0??+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,zero,zero,unknown,S:0+0?0????,profile_signals,"x = ((likes)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,zero,positive,zero,zero,zero,S:0+0?00???,profile_signals,"x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,zero,positive,zero,zero,positive,S:0+0?0+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,zero,positive,unknown,S:0+0?+????,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,zero,positive,zero,S:0+0?+0???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,zero,positive,positive,S:0+0?++???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,positive,unknown,unknown,S:0++??????,view_reach,"x = views/followers × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,zero,positive,positive,unknown,zero,S:0++??0???,profile_signals,"x = ((2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,zero,positive,positive,unknown,positive,S:0++??+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,positive,zero,unknown,S:0++?0????,profile_signals,"x = ((likes)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,zero,positive,positive,zero,zero,S:0++?00???,profile_signals,"x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,zero,positive,positive,zero,positive,S:0++?0+???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,positive,positive,unknown,S:0++?+????,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,positive,positive,zero,S:0++?+0???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,zero,positive,positive,positive,positive,S:0++?++???,conflicting_zero,N/A: inconsistent zero exposure
-LP-3.0/instagram-profile,Instagram,positive,unknown,unknown,unknown,unknown,S:+????????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,positive,unknown,unknown,unknown,zero,S:+????0???,profile_engagement_rate,x = (2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,unknown,unknown,positive,S:+????+???,profile_engagement_rate,x = (2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,unknown,zero,unknown,S:+???0????,profile_engagement_rate,x = (likes)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,unknown,zero,zero,S:+???00???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,unknown,zero,positive,S:+???0+???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,unknown,positive,unknown,S:+???+????,profile_engagement_rate,x = (likes)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,unknown,positive,zero,S:+???+0???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,unknown,positive,positive,S:+???++???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,zero,unknown,unknown,S:+?0??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,positive,unknown,zero,unknown,zero,S:+?0??0???,profile_engagement_rate,x = (2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,zero,unknown,positive,S:+?0??+???,profile_engagement_rate,x = (2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,zero,zero,unknown,S:+?0?0????,profile_engagement_rate,x = (likes)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,zero,zero,zero,S:+?0?00???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,zero,zero,positive,S:+?0?0+???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,zero,positive,unknown,S:+?0?+????,profile_engagement_rate,x = (likes)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,zero,positive,zero,S:+?0?+0???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,zero,positive,positive,S:+?0?++???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,positive,unknown,unknown,S:+?+??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,positive,unknown,positive,unknown,zero,S:+?+??0???,profile_engagement_rate,x = (2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,positive,unknown,positive,S:+?+??+???,profile_engagement_rate,x = (2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,positive,zero,unknown,S:+?+?0????,profile_engagement_rate,x = (likes)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,positive,zero,zero,S:+?+?00???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,positive,zero,positive,S:+?+?0+???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,positive,positive,unknown,S:+?+?+????,profile_engagement_rate,x = (likes)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,positive,positive,zero,S:+?+?+0???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,unknown,positive,positive,positive,S:+?+?++???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,unknown,unknown,unknown,S:+0???????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,positive,zero,unknown,unknown,zero,S:+0???0???,profile_engagement_rate,x = (2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,unknown,unknown,positive,S:+0???+???,profile_engagement_rate,x = (2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,unknown,zero,unknown,S:+0??0????,profile_engagement_rate,x = (likes)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,unknown,zero,zero,S:+0??00???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,unknown,zero,positive,S:+0??0+???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,unknown,positive,unknown,S:+0??+????,profile_engagement_rate,x = (likes)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,unknown,positive,zero,S:+0??+0???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,unknown,positive,positive,S:+0??++???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,zero,unknown,unknown,S:+00??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,positive,zero,zero,unknown,zero,S:+00??0???,profile_engagement_rate,x = (2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,zero,unknown,positive,S:+00??+???,profile_engagement_rate,x = (2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,zero,zero,unknown,S:+00?0????,profile_engagement_rate,x = (likes)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,zero,zero,zero,S:+00?00???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,zero,zero,positive,S:+00?0+???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,zero,positive,unknown,S:+00?+????,profile_engagement_rate,x = (likes)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,zero,positive,zero,S:+00?+0???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,zero,positive,positive,S:+00?++???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,positive,unknown,unknown,S:+0+??????,insufficient,N/A: insufficient usable numerator or denominator
-LP-3.0/instagram-profile,Instagram,positive,zero,positive,unknown,zero,S:+0+??0???,profile_engagement_rate,x = (2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,positive,unknown,positive,S:+0+??+???,profile_engagement_rate,x = (2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,positive,zero,unknown,S:+0+?0????,profile_engagement_rate,x = (likes)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,positive,zero,zero,S:+0+?00???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,positive,zero,positive,S:+0+?0+???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,positive,positive,unknown,S:+0+?+????,profile_engagement_rate,x = (likes)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,positive,positive,zero,S:+0+?+0???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,zero,positive,positive,positive,S:+0+?++???,profile_engagement_rate,x = (likes + 2×comments)/(0.05×views); score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,positive,unknown,unknown,unknown,S:++???????,view_reach,x = views/followers; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,positive,unknown,unknown,zero,S:++???0???,profile_signals,x = ((2×comments)/(0.05×followers) + views/followers)/2; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,positive,unknown,unknown,positive,S:++???+???,profile_signals,x = ((2×comments)/(0.05×followers) + views/followers)/2; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,positive,unknown,zero,unknown,S:++??0????,profile_signals,x = ((likes)/(0.05×followers) + views/followers)/2; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,positive,unknown,zero,zero,S:++??00???,profile_signals,x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,positive,unknown,zero,positive,S:++??0+???,profile_signals,x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,positive,unknown,positive,unknown,S:++??+????,profile_signals,x = ((likes)/(0.05×followers) + views/followers)/2; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,positive,unknown,positive,zero,S:++??+0???,profile_signals,x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,positive,unknown,positive,positive,S:++??++???,profile_signals,x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2; score = 100 × x/(1+x)
-LP-3.0/instagram-profile,Instagram,positive,positive,zero,unknown,unknown,S:++0??????,view_reach,"x = views/followers × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,zero,unknown,zero,S:++0??0???,profile_signals,"x = ((2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,zero,unknown,positive,S:++0??+???,profile_signals,"x = ((2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,zero,zero,unknown,S:++0?0????,profile_signals,"x = ((likes)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,zero,zero,zero,S:++0?00???,profile_signals,"x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,zero,zero,positive,S:++0?0+???,profile_signals,"x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,zero,positive,unknown,S:++0?+????,profile_signals,"x = ((likes)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,zero,positive,zero,S:++0?+0???,profile_signals,"x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,zero,positive,positive,S:++0?++???,profile_signals,"x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,positive,unknown,unknown,S:+++??????,view_reach,"x = views/followers × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,positive,unknown,zero,S:+++??0???,profile_signals,"x = ((2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,positive,unknown,positive,S:+++??+???,profile_signals,"x = ((2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,positive,zero,unknown,S:+++?0????,profile_signals,"x = ((likes)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,positive,zero,zero,S:+++?00???,profile_signals,"x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,positive,zero,positive,S:+++?0+???,profile_signals,"x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,positive,positive,unknown,S:+++?+????,profile_signals,"x = ((likes)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,positive,positive,zero,S:+++?+0???,profile_signals,"x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
-LP-3.0/instagram-profile,Instagram,positive,positive,positive,positive,positive,S:+++?++???,profile_signals,"x = ((likes + 2×comments)/(0.05×followers) + views/followers)/2 × √(24/max(age_hours,6)); score = 100 × x/(1+x)"
+version,platform,followers,likes,comments,scenario,method,equation
+LP-4.0/instagram-profile,Instagram,unknown,unknown,unknown,S:???,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,unknown,unknown,zero,S:??0,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,unknown,unknown,positive,S:??+,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,unknown,zero,unknown,S:?0?,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,unknown,zero,zero,S:?00,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,unknown,zero,positive,S:?0+,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,unknown,positive,unknown,S:?+?,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,unknown,positive,zero,S:?+0,mini_engagement,"3 × min(comments/likes/0.02, 1)"
+LP-4.0/instagram-profile,Instagram,unknown,positive,positive,S:?++,mini_engagement,"3 × min(comments/likes/0.02, 1)"
+LP-4.0/instagram-profile,Instagram,zero,unknown,unknown,S:0??,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,zero,unknown,zero,S:0?0,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,zero,unknown,positive,S:0?+,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,zero,zero,unknown,S:00?,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,zero,zero,zero,S:000,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,zero,zero,positive,S:00+,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,zero,positive,unknown,S:0+?,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,zero,positive,zero,S:0+0,mini_engagement,"3 × min(comments/likes/0.02, 1)"
+LP-4.0/instagram-profile,Instagram,zero,positive,positive,S:0++,mini_engagement,"3 × min(comments/likes/0.02, 1)"
+LP-4.0/instagram-profile,Instagram,positive,unknown,unknown,S:+??,insufficient,No usable ratio
+LP-4.0/instagram-profile,Instagram,positive,unknown,zero,S:+?0,mini_engagement,"7 × min((comments)/followers/0.03, 1)"
+LP-4.0/instagram-profile,Instagram,positive,unknown,positive,S:+?+,mini_engagement,"7 × min((comments)/followers/0.03, 1)"
+LP-4.0/instagram-profile,Instagram,positive,zero,unknown,S:+0?,mini_engagement,"7 × min((likes)/followers/0.03, 1)"
+LP-4.0/instagram-profile,Instagram,positive,zero,zero,S:+00,mini_engagement,"7 × min((likes + comments)/followers/0.03, 1)"
+LP-4.0/instagram-profile,Instagram,positive,zero,positive,S:+0+,mini_engagement,"7 × min((likes + comments)/followers/0.03, 1)"
+LP-4.0/instagram-profile,Instagram,positive,positive,unknown,S:++?,mini_engagement,"7 × min((likes)/followers/0.03, 1)"
+LP-4.0/instagram-profile,Instagram,positive,positive,zero,S:++0,mini_engagement,"7 × min((likes + comments)/followers/0.03, 1) + 3 × min(comments/likes/0.02, 1)"
+LP-4.0/instagram-profile,Instagram,positive,positive,positive,S:+++,mini_engagement,"7 × min((likes + comments)/followers/0.03, 1) + 3 × min(comments/likes/0.02, 1)"

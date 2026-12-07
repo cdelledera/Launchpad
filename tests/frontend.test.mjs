@@ -89,7 +89,7 @@ test("one-click sample works without a key and quotes the equivalent hosted cost
   const job=(await ui.api("jobs")).jobs[0];
   assert.equal(job.status,"Complete");assert.equal(job.saved,10);assert.equal(job.credit_charged,0);
   assert.deepEqual(job.config.handles,["sample.creator"]);
-  assert.equal(job.config.pricing.live_credits,1);
+  assert.equal(job.config.pricing.live_credits,20);
   assert.match(node("#scraper").innerHTML,/0 credits/);
 });
 
@@ -102,7 +102,7 @@ test("calculator keeps a real zero distinct from disabled and hidden inputs",asy
   assert.doesNotMatch(html,/2×comments/);await ui.closeDialog();
 });
 
-test("testing hides payment choices and shows zero credits for live scrapes",async()=>{
+test("testing shows an unlimited balance and quotes live runs",async()=>{
   location.hash="#scraper";await ui.render();
   const html=node("#scraper").innerHTML;
   assert.doesNotMatch(html,/Live payment source/);
@@ -111,7 +111,7 @@ test("testing hides payment choices and shows zero credits for live scrapes",asy
   assert.equal(q.ready,false);assert.doesNotMatch(q.reason,/balance|credits/i);
   location.hash="#settings";await ui.render();
   const content=node("#settings").innerHTML;
-  assert.match(content,/0 credits per scrape/);
+  assert.match(content,/Unlimited credits/);
   assert.doesNotMatch(content,/Shared trial pool|credit grants|Apify token|Save primary key|Add backup key/);
   await assert.rejects(ui.api("keys","POST",{key:"fixture_visitor_key"}),/server operator/);
 });
@@ -124,16 +124,19 @@ test("original and reference drafts open with only their core inputs",async()=>{
   assert.match(html,/Add field/);await ui.closeDialog();
   await click("new-idea","Reference");html=node("#dialog-content").innerHTML;
   assert.match(html,/Reference link/);assert.match(html,/Reference concept/);
+  assert.match(html,/Reference concept 2/);assert.match(html,/Reference concept 3/);
   assert.doesNotMatch(html,/Reference hook|Creator handle|Reference script|type="url"/);
   await ui.closeDialog();
 });
 
-test("original YouTube and Script Analyzer handlers preserve their supplied behavior",()=>{
-  const listeners={},visible=new Set(),alerts=[],el=id=>({addEventListener:(type,fn)=>listeners[id]=fn,
-    classList:{add:()=>visible.delete(id),remove:()=>visible.add(id)},get value(){return ctx.input||""}});
-  const ctx={input:"",document:{getElementById:el},alert:t=>alerts.push(t),setTimeout:(fn,ms)=>{assert.equal(ms,1500);fn()}};
+test("the existing channel tools wire OAuth and analyze a script",async()=>{
+  const listeners={},visible=new Set(),alerts=[],warnings=[{style:{}},{style:{}}],success={style:{}};
+  const el=id=>({addEventListener:(type,fn)=>listeners[id]=fn,classList:{add:()=>visible.delete(id),remove:()=>visible.add(id)},
+    querySelectorAll:()=>warnings,querySelector:()=>success,get value(){return ctx.input||""}});
+  const ctx={input:"",document:{getElementById:el,addEventListener:(event,fn)=>listeners[event]=fn},window:{location:{}},
+    fetch:async()=>({json:async()=>({connected:false})}),alert:t=>alerts.push(t)};
   vm.runInNewContext(readFileSync(new URL("../web/script.js",import.meta.url),"utf8"),ctx);
-  const btn={};listeners["connect-youtube"]({target:btn});assert.equal(btn.disabled,true);assert.ok(visible.has("analytics-section"));
+  await listeners.DOMContentLoaded();listeners["connect-youtube"]();assert.equal(ctx.window.location.href,"/auth/login");
   listeners["analyze-script"]();assert.equal(alerts.length,1);ctx.input="An example long enough for the original script analyzer.";
-  listeners["analyze-script"]();assert.ok(visible.has("analysis-results"));
+  listeners["analyze-script"]();assert.ok(visible.has("analysis-results"));assert.match(success.innerHTML,/9 words/);
 });

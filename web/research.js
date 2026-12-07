@@ -1,13 +1,13 @@
-import {$,$$,S,PLATFORMS,FORMATS,FIELDS,LABELS,METHODS,esc,fmt,date,api,ensureUser,on,page,render,goto,head,panel,empty,badge,field,area,select,checked,button,form,val,dialog,closeDialog,notify,ask,fault,link,breakdown,csvFile} from "./ui.js";
-const state={platform:"Instagram",handles:[],media:["All"],limit:10,days:"30",start:"",end:"",budget:1,lookup:false,funding:"auto",mode:"demo",name:""};
-let recent=[],groups=[],current=null,results=[],timer,historySearch="",handleText="",selected=new Set(),pageNo=0;
+import {$,$$,S,PLATFORMS,FORMATS,FIELDS,LABELS,METHODS,esc,fmt,date,api,ensureUser,on,page,render,goto,head,panel,empty,badge,field,area,select,checked,button,form,val,dialog,closeDialog,notify,ask,fault,link,breakdown,csvFile,profileFacts,scoreFields} from "./ui.js";
+const state={platform:"Instagram",handles:[],media:["All"],limit:10,days:"30",start:"",end:"",lookup:false,funding:"auto",mode:"demo",name:""};
+let recent=[],groups=[],current=null,results=[],runProfiles=[],timer,historySearch="",handleText="",selected=new Set(),pageNo=0;
 let historyOffset=0,historyNext=null,searchTimer;
 let creditsRequired=false;
 const filters={q:"",platform:"",creator:"",media:"",method:"",group:"",min:"",max:"",sort:"score"};
 const updateLists=async()=>{[groups,recent]=S.user?await Promise.all([api("groups").then(x=>x.groups),api("jobs").then(x=>x.jobs)]):[[],[]]};
 const split=s=>[...new Set(s.split(/[\s,;]+/).map(x=>x.trim().toLowerCase().replace(/^@/,"")).filter(Boolean))];
 const groupLabel=g=>g.name+" ("+g.handles.length+")";
-function addHandles(s){const incoming=split(s);if(incoming.some(x=>!/^[a-z0-9._]{1,30}$/.test(x)))throw Error("Check the spelling of your handles.");const next=[...new Set([...state.handles,...incoming])];if(next.length>20)throw Error("Use at most 20 handles.");state.handles=next}
+function addHandles(s){const incoming=split(s);if(incoming.some(x=>!/^[a-z0-9._]{1,30}$/.test(x)))throw Error("Check the spelling of your handles.");const next=[...new Set([...state.handles,...incoming])];state.handles=next}
 function chips(){return state.handles.map(h=>button("@"+h+" ×","remove-handle",h,"chip")).join("")}
 function mediaBoxes(){return ["All",...FORMATS[state.platform]].map(m=>`<label class="check"><input data-media="${m}" type="checkbox" ${state.media.includes(m)?"checked":""}>${m}</label>`).join("")}
 function configForm(){return `<form id="scrape-form" class="tools">
@@ -21,16 +21,15 @@ function configForm(){return `<form id="scrape-form" class="tools">
   ${state.platform==="Instagram"?'<p class="hint">Each profile includes up to 12 recent posts. Date and media filters narrow this set.</p>':""}
   <div class="grid2" id="custom-range" ${state.days==="custom"?"":"hidden"}>${field("From (UTC)","start",state.start,"date")}${field("Through (UTC)","end",state.end,"date")}</div>
   ${field("Run name (optional)","name",state.name,"text",'maxlength="100"')}
-  <div class="tools" id="live-options" ${state.mode==="live"?"":"hidden"}>${creditsRequired?select("Live payment source","funding",[["auto","Automatic"],["workspace","Workspace credits"],["shared","Shared trial credits"]],state.funding):""}${field("Maximum total Apify charge (USD)","budget",state.budget,"number",'min="0.10" max="25" step=".01"')}
-  </div>
-  <div class="actions"><button class="primary" type="submit">Start collection</button>${button("Try sample scrape","sample-scrape")}${button("Save creator group","save-current-group")}</div>
+  <div class="tools" id="live-options" ${state.mode==="live"&&creditsRequired?"":"hidden"}>${creditsRequired?select("Live payment source","funding",[["auto","Automatic"],["workspace","Workspace credits"],["shared","Shared trial credits"]],state.funding):""}</div>
+  <div class="actions"><button class="primary" type="submit">Start collection</button><output id="start-credit-estimate" class="credit-estimate" aria-live="polite">${creditLabel()}</output>${button("Try sample scrape","sample-scrape")}${button("Save creator group","save-current-group")}</div>
   </form>`.replace(/^\+/gm,"")}
 function readConfig(){
   const f=$("#scrape-form");
   if(!f)return;
-  const v=form(f),budget=Number(v.budget);
+  const v=form(f);
   Object.assign(state,{platform:v.platform,mode:v.mode,days:v.days,limit:Number(v.limit),start:v.start,end:v.end,
-    name:v.name,funding:v.funding||"auto",budget:v.mode==="demo"&&!(budget>=0.10&&budget<=25)?1:budget,
+    name:v.name,funding:v.funding||"auto",
     lookup:false});
   handleText=v.handles;
 }
@@ -43,35 +42,29 @@ function requestConfig(){
   const payload=configPayload();
   return {...payload,handles:[...new Set([...state.handles,...split(handleText)])]};
 }
+function creditLabel(){
+  if(state.mode==="demo")return "0 credits";
+  if(!requestConfig().handles.length)return "0 estimated credits";
+  if(!latestQuote)return quoteError?"Estimate unavailable":"Estimating credits…";
+  return fmt(latestQuote.estimated_credits)+" estimated credits";
+}
 function drawSummary(){
   const payload=requestConfig(),n=payload.handles.length;
   const facts=row("Creators",String(n))+row("Maximum posts",fmt(n*payload.limit));
-  if(!n){
-    if(payload.mode==="demo")return facts+row("Demo cost","0 credits")+'<p class="hint">Enter a creator or try a sample scrape.</p>';
-    return facts+(creditsRequired?"":row("Launchpad charge","0 credits during testing"))+'<p class="hint">Enter a creator to see the Apify spending cap.</p>';
-  }
-  if(!latestQuote) return facts+`<p role="status" class="hint">${esc(quoteError||"Calculating estimate…")}</p>`;
+  const wallet=creditsRequired?"":row("Test balance","Unlimited credits");
+  if(!n)return facts+wallet+row("Estimated cost",creditLabel());
+  if(!latestQuote)return facts+wallet+`<p role="status" class="hint">${esc(quoteError||"Calculating estimate…")}</p>`;
   const q=latestQuote;
-  if(q.source==="demo"&&q.cap_micros<q.minimum_budget_micros){
-    return facts+row("Demo cost","0 credits")+row("Estimated live Apify usage",usd(q.estimate_micros/1e6))+
-      row("Minimum total budget for live TikTok",usd(q.minimum_budget_micros/1e6))+
-      '<p class="hint">The sample runs locally. Each live TikTok creator needs a spending cap of at least $0.50.</p>';
-  }
-  const charge=q.max_credits?`Up to ${fmt(q.max_credits)} credits`:"0 credits";
-  const value=usd(q.live_credits*.01);
-  const metered=q.source==="workspace"||q.source==="shared";
-  const comparable=metered?row("Maximum credit value",value):row("Estimate with credit billing",`Up to ${fmt(q.live_credits)} credits`);
-  const payer={demo:"The sample uses local data.",testing:"Credit billing is paused. The host covers Apify usage."};
-  return facts+row(metered?"Payment source":"Run type",sourceName[q.source])+row("Launchpad charge",charge)+comparable+
+  return facts+wallet+row("Estimated cost",creditLabel())+
+    (q.source==="demo"?row("Equivalent live estimate",fmt(q.live_credits)+" credits"):row("Estimated Apify usage",usd(q.estimate_micros/1e6)))+
     (q.available==null?"":row("Available",fmt(q.available)+" credits"))+
-    row("Estimated live Apify usage",usd(q.estimate_micros/1e6))+
-    row(q.source==="demo"?"Live Apify cap":"Apify spending cap",usd(q.cap_micros/1e6))+
-    `<p class="hint">${payer[q.source]||"Unused credits return after Apify confirms the cost."}</p>`+
-    (q.estimate_micros>q.cap_micros?'<p class="hint">The budget limits this run. Fewer results may fit.</p>':"")+
-    (payload.platform==="TikTok"?'<p class="hint">TikTok requires a spending cap of at least $0.50 per creator. Actual usage depends on results.</p>':"")+
     (q.reason?`<p class="notice">${esc(q.reason)}</p>`:"");
 }
-function displayQuote(){const el=$("#estimate");if(el)el.innerHTML=drawSummary()}
+function displayQuote(){
+  const el=$("#estimate"),inline=$("#start-credit-estimate");
+  if(el)el.innerHTML=drawSummary();
+  if(inline)inline.textContent=creditLabel();
+}
 async function updateQuote(payload,version){
   try{
     if(!payload.handles.length)return;
@@ -93,7 +86,7 @@ page("scraper",async()=>{
   clearTimeout(quoteTimer);latestQuote=null;quoteError="";await updateQuote(requestConfig(),++quoteVersion);return head("Content Scraper","Find reference posts across Instagram and TikTok.")+
   `<div class="columns"><div>${panel("New collection",configForm())}</div><div class="rail">${panel("Collection estimate",'<div id="estimate">'+drawSummary()+'</div>')}${panel("Recent runs",'<div id="recent-runs">'+listRuns(recent.slice(0,3))+'</div>')}</div></div><div id="research-results" class="section-gap">${current?resultPanel():""}</div>`});
 document.addEventListener("input",e=>{if(e.target.closest("#scrape-form")){readConfig();scheduleQuote()}if(e.target.closest("#result-filters")){filters[e.target.name]=e.target.value;pageNo=0;drawCards()}if(e.target.id==="history-search"){historySearch=e.target.value;historyOffset=0;clearTimeout(searchTimer);searchTimer=setTimeout(()=>refreshHistory().catch(fault),180)}});
-document.addEventListener("change",e=>{const f=e.target.closest("#scrape-form");if(f){readConfig();const n=e.target.name;if(n==="platform"){state.media=["All"];render()}if(n==="group"&&e.target.value){const g=groups.find(i=>i.id===e.target.value);if(g){addHandles(g.handles.join(","));refreshChips()}e.target.value=""}if(n==="days")$("#custom-range").hidden=state.days!=="custom";if(n==="mode")$("#live-options").hidden=state.mode!=="live";scheduleQuote();if(e.target.dataset.media){let vals=$$("[data-media]:checked",f).map(c=>c.dataset.media);const m=e.target.dataset.media;if(e.target.checked&&m==="All")vals=["All"];else if(e.target.checked)vals=vals.filter(k=>k!=="All");state.media=vals.length?vals:["All"];$("#media-boxes").innerHTML=mediaBoxes()}}
+document.addEventListener("change",e=>{const f=e.target.closest("#scrape-form");if(f){readConfig();const n=e.target.name;if(n==="platform"){state.media=["All"];render()}if(n==="group"&&e.target.value){const g=groups.find(i=>i.id===e.target.value);if(g){addHandles(g.handles.join(","));refreshChips()}e.target.value=""}if(n==="days")$("#custom-range").hidden=state.days!=="custom";if(n==="mode")$("#live-options").hidden=state.mode!=="live"||!creditsRequired;scheduleQuote();if(e.target.dataset.media){let vals=$$("[data-media]:checked",f).map(c=>c.dataset.media);const m=e.target.dataset.media;if(e.target.checked&&m==="All")vals=["All"];else if(e.target.checked)vals=vals.filter(k=>k!=="All");state.media=vals.length?vals:["All"];$("#media-boxes").innerHTML=mediaBoxes()}}
   if(e.target.dataset.pick){if(e.target.checked)selected.add(e.target.dataset.pick);else selected.delete(e.target.dataset.pick);const n=$("#selected-count");if(n)n.textContent=selected.size}});
 function refreshChips(){$("#handles-list").innerHTML=chips();scheduleQuote()}
 on("add-handles",()=>{readConfig();addHandles(handleText);handleText="";$("#scrape-form").elements.handles.value="";refreshChips()});
@@ -106,7 +99,7 @@ async function submitCollection(payload){
     if(!q.ready)throw Error(q.reason);
     if(payload.mode==="live"){
       const message=q.source==="testing"
-        ? `Start this live scrape for 0 Launchpad credits? The host's Apify spending cap is ${usd(q.cap_micros/1e6)}.`
+        ? `Start this live scrape? Estimated cost: ${fmt(q.estimated_credits)} credits. Your test balance is unlimited.`
         : `Reserve up to ${q.max_credits} ${sourceName[q.source].toLowerCase()} (${usd(q.max_credits*.01)}) for this scrape? Unused credits return after settlement.`;
       if(!window.confirm(message))return;
     }
@@ -133,26 +126,26 @@ document.addEventListener("submit",async e=>{
 });
 on("sample-scrape",async()=>{
   readConfig();
-  Object.assign(state,{mode:"demo",handles:["sample.creator"],limit:10,media:["All"],days:"30",start:"",end:"",budget:1,lookup:false,funding:"auto",name:"Sample collection"});
+  Object.assign(state,{mode:"demo",handles:["sample.creator"],limit:10,media:["All"],days:"30",start:"",end:"",lookup:false,funding:"auto",name:"Sample collection"});
   handleText="";
   await submitCollection(requestConfig());
 });
 function summaryNumbers(j){
   let billing="";
-  if(j.credit_status==="free")billing="0 Launchpad credits";
+  if(j.credit_status==="free")billing=j.config.pricing?.source==="testing"?`${fmt(j.config.pricing.estimated_credits??j.config.pricing.live_credits)} estimated credits · unlimited test balance`:"0 credits charged";
   if(j.credit_status==="held")billing=`${j.credit_reserved} credits reserved`;
   if(j.credit_status==="review")billing=`${j.credit_reserved} credits held for cost verification · Run ${esc(j.id)}`;
   if(j.credit_status==="settled")billing=`${j.credit_charged} credits used · ${j.credit_reserved-j.credit_charged} released`;
   return `<p class="hint">${esc(j.config.platform)} · ${esc(j.config.mode)} · ${j.found} rows found · ${j.saved} posts saved · ${j.cost==null?"Apify cost pending or unavailable":"Apify cost "+usd(j.cost)}${billing?" · "+billing:""}</p>`;
 }
 async function openRun(id){
-  clearTimeout(timer);current=await api("jobs/"+id);results=(await api("jobs/"+id+"/results")).posts;selected.clear();pageNo=0;
+  clearTimeout(timer);current=await api("jobs/"+id);({posts:results,profiles:runProfiles}=await api("jobs/"+id+"/results"));selected.clear();pageNo=0;
   for(const k of Object.keys(filters))filters[k]=k==="sort"?"score":"";
   if(S.route!=="scraper")goto("scraper");else{await render();$("#research-results")?.scrollIntoView({block:"start"})}
   schedule(id);
 }
 function schedule(id){clearTimeout(timer);if(!current||!["Running","Queued"].includes(current.status))return;
-  timer=setTimeout(async()=>{if(current?.id!==id||!S.user)return;try{current=await api("jobs/"+id);results=(await api("jobs/"+id+"/results")).posts;
+  timer=setTimeout(async()=>{if(current?.id!==id||!S.user)return;try{current=await api("jobs/"+id);({posts:results,profiles:runProfiles}=await api("jobs/"+id+"/results"));
     if(S.route==="scraper"){
       if($("#research-results"))$("#research-results").innerHTML=resultPanel();
       recent=recent.map(run=>run.id===id?current:run);
@@ -177,8 +170,12 @@ on("history-prev",async()=>{historyOffset=Math.max(0,historyOffset-25);await ref
 on("history-next",async()=>{if(historyNext!=null)historyOffset=historyNext;await refreshHistory()});
 page("history",async()=>{await historyPage();return head("Scrape History","Reopen a collection or reuse its settings.")+panel("Collections",`<label class="field">Search runs<input id="history-search" value="${esc(historySearch)}" placeholder="Name, creator, source or status"></label><div id="history-list">${historyRows()}${paging()}</div>`)});
 function groupDialog(g={}){dialog(g.id?"Edit creator group":"New creator group",`<form id="group-form" class="tools">${field("Group name","name",g.name||"","text",'required maxlength="80"')}${select("Platform","platform",PLATFORMS,g.platform||state.platform)}${area("Usernames","handles",(g.handles||[]).join("\n"))}${button("Save group","commit-group",g.id||"","primary")}</form>`)}
-page("groups",async()=>{await updateLists();return head("Creator Groups","Keep sets of usernames ready for your next collection.",button("New group","edit-group","","primary"))+
-  panel("Saved groups",groups.length?groups.map(g=>`<article class="record"><div class="card-head"><h3>${esc(g.name)}</h3>${badge(g.platform)}</div><p class="hint">@${g.handles.map(esc).join(", @")}</p><div class="actions">${button("Use in scraper","use-group",g.id)}${button("Edit","edit-group",g.id)}${button("Delete","delete-group",g.id,"quiet danger")}</div></article>`).join(""):empty("No saved groups","Create a group or save the handles from a collection."))});
+function competitorList(profiles){
+  if(!profiles.length)return empty("No scraped competitors yet","Run a collection to add the returned account profiles.");
+  return `<div class="post-grid">${profiles.map(p=>`<article class="profile-card"><div class="card-head"><h3>${p.mode==="live"?link(p.profile_url,"@"+p.handle):"@"+esc(p.handle)}</h3>${badge(p.platform)}${badge(p.mode==="demo"?"Demo":"Live")}</div>${p.full_name?`<p>${esc(p.full_name)}</p>`:""}${profileFacts(p)}<small class="muted">Last scraped ${date(p.updated)}</small></article>`).join("")}</div>`;
+}
+page("groups",async()=>{const [,directory]=await Promise.all([updateLists(),S.user?api("competitors"):{profiles:[]}]);return head("Creator Groups","Keep sets of usernames ready for your next collection.",button("New group","edit-group","","primary"))+
+  panel("Scraped competitors",competitorList(directory.profiles)) + '<div class="section-gap"></div>'+panel("Saved groups",groups.length?groups.map(g=>`<article class="record"><div class="card-head"><h3>${esc(g.name)}</h3>${badge(g.platform)}</div><p class="hint">@${g.handles.map(esc).join(", @")}</p><div class="actions">${button("Use in scraper","use-group",g.id)}${button("Edit","edit-group",g.id)}${button("Delete","delete-group",g.id,"quiet danger")}</div></article>`).join(""):empty("No saved groups","Create a group or save the handles from a collection."))});
 on("edit-group",id=>groupDialog(groups.find(g=>g.id===id)));
 on("commit-group",async id=>{const f=$("#group-form");if(!f.reportValidity())return;await ensureUser();await api("groups"+(id?"/"+id:""),id?"PUT":"POST",form(f));await closeDialog();await render();notify("Creator group saved.")});
 on("delete-group",id=>ask("Delete this group?",async()=>{await api("groups/"+id,"DELETE");await render()}));
@@ -189,32 +186,50 @@ function filtered(){
   const get=p=>({score:p.breakdown.score,views:p.breakdown.metrics.views,likes:p.breakdown.metrics.likes,rate:p.breakdown.engagement_rate,date:p.published})[filters.sort];
   return rows.sort((a,b)=>{if(filters.sort==="score"){if((a.breakdown.score==null)!==(b.breakdown.score==null))return a.breakdown.score==null?1:-1;const group=a.breakdown.comparison_group.localeCompare(b.breakdown.comparison_group);if(group)return group}return (get(b)??-1)-(get(a)??-1)});
 }
+function downloadLinks(p){
+  return `<div class="actions media-actions">${Object.entries(p.downloads||{}).map(([k,url])=>`<a class="button small" download data-media-download href="${esc(url)}">Download ${esc(k)}</a>`).join("")}</div>`;
+}
+document.addEventListener("click",async e=>{
+  const a=e.target.closest("[data-media-download]");if(!a)return;
+  e.preventDefault();if(a.getAttribute("aria-busy")==="true")return;
+  a.setAttribute("aria-busy","true");
+  try{
+    const res=await fetch(a.href,{credentials:"same-origin"});
+    if(!res.ok){const err=await res.json();throw Error(err.error||"Download failed.")}
+    const disposition=res.headers.get("Content-Disposition")||"";
+    const blob=URL.createObjectURL(await res.blob()),save=document.createElement("a");
+    save.download=disposition.match(/filename="([^"]+)"/)?.[1]||"post-media";save.href=blob;
+    document.body.append(save);save.click();save.remove();setTimeout(()=>URL.revokeObjectURL(blob),30000);
+  }catch(error){fault(error)}finally{a.removeAttribute("aria-busy")}
+});
 function postCards(){const all=filtered();const total=Math.max(1,Math.ceil(all.length/12));pageNo=Math.min(pageNo,total-1);
   const content=all.slice(pageNo*12,(pageNo+1)*12).map(p=>{const g=p.breakdown;return `<article class="panel"><div class="card-head"><label class="check"><input type="checkbox" data-pick="${p.id}" ${selected.has(p.id)?"checked":""}>@${esc(p.handle)}</label>${badge(p.media)}</div>
     <p class="meta">${esc(p.platform)} · ${date(p.published)}</p>${p.thumbnail?`<img class="post-image" src="${esc(p.thumbnail)}" loading="lazy" alt="Post thumbnail" referrerpolicy="no-referrer">`:""}
-    <p class="clamp">${esc(p.caption||"No caption returned.")}</p><div class="badges">${badge(g.score==null?"Unscored":fmt(g.score)+" / 100",true)}${badge(METHODS[g.method])}</div>
-    <p class="hint">Views ${g.metrics.views==null?esc(g.states.views.replaceAll("_"," ")):fmt(g.metrics.views)} · Likes ${g.metrics.likes==null?esc(g.states.likes.replaceAll("_"," ")):fmt(g.metrics.likes)}</p>
-    <details><summary>Engagement metrics</summary>${["comments","saves","shares","reposts","plays"].map(k=>`<div class="metric-row"><span>${LABELS[k]}</span><strong>${g.metrics[k]==null?esc(g.states[k].replaceAll("_"," ")):fmt(g.metrics[k])}</strong></div>`).join("")}</details>
+    <p class="clamp">${esc(p.caption)}</p>${p.audio?`<p class="audio-line">Audio · ${esc(p.audio)}</p>`:""}<div class="badges">${badge(g.score==null?"Unscored":fmt(g.score)+" / "+(g.score_max||100),true)}${badge(METHODS[g.method])}</div>
+    <div class="post-stats">${scoreFields(g).filter(k=>!["age_hours","followers"].includes(k)).map(k=>`<div><span>${LABELS[k]}</span><strong>${g.metrics[k]==null?esc(g.states[k].replaceAll("_"," ")):fmt(g.metrics[k])}</strong></div>`).join("")}</div>
+    ${downloadLinks(p)}
     <div class="actions">${button("Post details","post-detail",p.id,"small")}${p.mode==="live"?link(p.url):badge("Demo post")}</div><div class="section-gap">${button("Plan Content From This Post","plan-post",p.snapshot_id)}</div></article>`}).join("");
   return `<p class="hint">${all.length} matching posts · Page ${pageNo+1} of ${total}</p><div class="post-grid">${content||empty("No matching posts","Adjust your filters or review any run messages.")}</div><div class="actions section-gap">${pageNo?button("Previous page","prev-posts"):""}${pageNo+1<total?button("Next page","next-posts"):""}</div>`}
 function drawCards(){const target=$("#result-cards");if(target)target.innerHTML=postCards()}
 on("prev-posts",()=>{pageNo--;drawCards()});on("next-posts",()=>{pageNo++;drawCards()});
 function resultPanel(){const j=current;const opts=vals=>[["","All"],...[...new Set(vals)].filter(Boolean).sort().map(x=>[x,x])];return panel(j.name,`<div class="badges">${badge(j.status,true)}${badge(j.config.mode==="demo"?"Demo fixtures":"Live Apify")}</div>${summaryNumbers(j)}${j.note?`<p class="notice">${esc(j.note)}</p>`:""}${["Queued","Running"].includes(j.status)?button("Cancel","cancel-run",j.id):""}
  <details><summary>Run configuration</summary><p>${j.config.handles.map(h=>"@"+esc(h)).join(", ")} · ${j.config.media.map(esc).join(", ")} · Limit ${j.config.limit} each · ${esc(j.config.start?j.config.start+" to "+j.config.end:j.config.days?j.config.days+" days":"Any date")}</p></details>
+ ${runProfiles?.length?`<details class="run-profiles" open><summary>Creator profiles (${runProfiles.length})</summary>${runProfiles.map(p=>`<details><summary>@${esc(p.handle)} · ${fmt(p.followers)} followers</summary>${profileFacts(p)}</details>`).join("")}</details>`:""}
  <form id="result-filters" class="toolbar">${field("Search","q",filters.q)}${select("Platform","platform",[["","All"],...PLATFORMS],filters.platform)}${select("Creator","creator",opts(results.map(p=>p.handle)),filters.creator)}${select("Format","media",opts(results.map(p=>p.media)),filters.media)}
- ${select("Score family","method",[["","All"],...Object.entries(METHODS)],filters.method)}${select("Comparable inputs","group",opts(results.map(p=>p.breakdown.comparison_group)),filters.group)}
- ${field("Min score","min",filters.min,"number",'min="0" max="100"')}${field("Max score","max",filters.max,"number",'min="0" max="100"')}${select("Sort","sort",[["score","Score within group"],["views","Views"],["likes","Likes"],["rate","Engagement rate"],["date","Publication date"]],filters.sort)}</form>
+ ${select("Score family","method",[["","All"],...[...new Set(results.map(p=>p.breakdown.method))].map(k=>[k,METHODS[k]||k])],filters.method)}${select("Comparable inputs","group",opts(results.map(p=>p.breakdown.comparison_group)),filters.group)}
+ ${field("Min score","min",filters.min,"number",'min="0" max="'+(j.config.platform==="Instagram"?10:100)+'"')}${field("Max score","max",filters.max,"number",'min="0" max="'+(j.config.platform==="Instagram"?10:100)+'"')}${select("Sort","sort",[["score","Score within group"],...(j.config.platform==="Instagram"?[]:[["views","Views"]]),["likes","Likes"],["rate","Engagement rate"],["date","Publication date"]],filters.sort)}</form>
  <div class="actions">${button("Select matching","select-posts")}${button("Clear selection","clear-posts")}${button("Export selected CSV","export-posts")}<small><span id="selected-count">${selected.size}</span> selected</small></div><div id="result-cards">${postCards()}</div>`)}
 on("select-posts",()=>{for(const p of filtered())selected.add(p.id);$("#selected-count").textContent=selected.size;drawCards()});
 on("clear-posts",()=>{selected.clear();$("#selected-count").textContent=0;drawCards()});
 on("export-posts",()=>{const posts=results.filter(p=>selected.has(p.id));if(!posts.length)throw Error("Select one or more posts.");
-  csvFile("launchpad-research.csv",[["platform","source","creator","published_utc","url","caption","score","method","formula","version","comparison_group",...FIELDS,...FIELDS.map(k=>k+"_availability")],...posts.map(p=>[p.platform,p.mode,p.handle,p.published?new Date(p.published*1000).toISOString():"",p.url,p.caption,p.breakdown.score,p.breakdown.method,p.breakdown.formula,p.breakdown.version,p.breakdown.comparison_group,...FIELDS.map(k=>p.breakdown.metrics[k]),...FIELDS.map(k=>p.breakdown.states[k])])])});
+  const fields=scoreFields(posts[0].breakdown);
+  csvFile("launchpad-research.csv",[["platform","source","creator","published_utc","url","caption","score","method","formula","version","comparison_group",...fields,...fields.map(k=>k+"_availability")],...posts.map(p=>[p.platform,p.mode,p.handle,p.published?new Date(p.published*1000).toISOString():"",p.url,p.caption,p.breakdown.score,p.breakdown.method,p.breakdown.formula,p.breakdown.version,p.breakdown.comparison_group,...fields.map(k=>p.breakdown.metrics[k]),...fields.map(k=>p.breakdown.states[k])])])});
 on("post-detail",async id=>{
   const p=results.find(x=>x.id===id);
   const baseline=await api("comparisons/"+p.snapshot_id);
   const comparison=baseline.percentile==null?"Need at least five earlier posts from this creator with the same format and scoring inputs. "+baseline.n+" qualified.":fmt(baseline.percentile)+" percentile among "+baseline.n+" comparable earlier posts.";
-  dialog("@"+p.handle,`<p>${esc(p.caption)}</p><p class="meta">${date(p.published)} · ${esc(p.media)} · ${esc(p.audio)}</p>${breakdown(p.breakdown)}
+  dialog("@"+p.handle,`<p>${esc(p.caption)}</p><p class="meta">${date(p.published)} · ${esc(p.media)}</p>${p.audio?`<p>Audio · ${esc(p.audio)}</p>`:""}${downloadLinks(p)}${breakdown(p.breakdown)}
     <h3>Within-creator comparison</h3><p>${esc(comparison)}</p><p class="hint">Source: ${esc(p.provenance.actor)} · Observed ${date(p.observed)}</p>`)
 });
 on("plan-post",async id=>{const idea=await api("ideas/from-post","POST",{snapshot_id:id});S.cache.editIdea=idea.id;goto("organizer");notify("Reference draft created.")});
-export function resetResearch(){clearTimeout(timer);clearTimeout(quoteTimer);quoteVersion++;latestQuote=null;pendingRun=null;current=null;results=[];recent=[];groups=[];selected.clear();state.handles=[];handleText=""}
+export function resetResearch(){clearTimeout(timer);clearTimeout(quoteTimer);quoteVersion++;latestQuote=null;pendingRun=null;current=null;results=[];runProfiles=[];recent=[];groups=[];selected.clear();state.handles=[];handleText=""}

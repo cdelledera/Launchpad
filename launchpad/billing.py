@@ -10,7 +10,7 @@ from .credential_files import HOST_SPACE
 from .db import dump, uid
 from .security import demand
 
-VERSION = "2026-11-27.actors"
+VERSION = "2026-12.testing"
 MICRO_USD = 1_000_000
 CREDIT_MICROS = 10_000  # $0.01 face value.
 PRICE_MULTIPLIER = 2
@@ -32,59 +32,52 @@ def balance(d, ws):
 def availability(d, ws):
     return {"workspace_id": ws, "workspace_balance": balance(d, ws),
             "shared_balance": balance(d, HOST_SPACE), "host_key": host_tokens.available(),
+            "unlimited": os.environ.get("LAUNCHPAD_REQUIRE_CREDITS", "0") == "0",
             "credits_required": os.environ.get("LAUNCHPAD_REQUIRE_CREDITS", "0") != "0"}
 
 
-def price(cfg):
-    """Use undiscounted actor event prices. Each bound is in millionths of a dollar."""
+def price(cfg, metered=False):
     count = len(cfg["handles"])
-    limit = cfg["limit"]
     if cfg["model"] == providers.IG_REFERENCE:
-        post_task = 2_000 + 2_500
-        minimum = post_task
+        per_creator = 4_500
     elif cfg["model"] == providers.IG_PROFILE:
-        post_task = minimum = 2_600
+        per_creator = 2_600 + 7_000  # Profile and About account.
     else:
         dated = bool(cfg["start"]) or cfg["days"] is not None
-        post_task = 1_000 + (3_700 + (1_300 if dated else 0)) * limit
-        minimum = 500_000
-    estimate = count * post_task
-    posts_cap = min(max(post_task,minimum), micros(cfg["budget"]) // count)
-    cap = count * posts_cap
-    return {"version": VERSION, "estimate_micros": estimate, "cap_micros": cap,
-            "post_cap_micros": posts_cap, "minimum_budget_micros": count*minimum,
-            "live_credits": credits(cap), "credit_usd": "0.01",
-            "multiplier": PRICE_MULTIPLIER, "credit_micros": CREDIT_MICROS}
+        download = 0 if cfg.get("account_id") else 1_300
+        per_creator = 1_000 + (3_700 + (1_300 if dated else 0) + download) * cfg["limit"]
+    estimate = count * per_creator
+    unit = CREDIT_MICROS if metered else 1_000
+    result = {"version": VERSION, "estimate_micros": estimate, "live_credits": credits(estimate, unit=unit),
+              "credit_usd": str(Decimal(unit) / MICRO_USD), "multiplier": PRICE_MULTIPLIER, "credit_micros": unit}
+    if metered:
+        bound = max(per_creator, 500_000) if cfg["model"] == providers.TIKTOK else per_creator
+        result.update(post_cap_micros=bound, cap_micros=count*bound)
+    return result
 
 
 def quote(d, ws, cfg):
-    result = price(cfg)
     access = availability(d, ws)
-    source = cfg.get("funding", "auto")
+    paid = cfg["mode"] == "live" and access["credits_required"]
+    result = price(cfg, paid)
+    available, needed, reason, status = None, 0, "", 400
     if cfg["mode"] == "demo":
         source = "demo"
-    elif not access["credits_required"]:
+    elif not paid:
         source = "testing"
-    elif source in ("auto", "testing"):
-        if access["workspace_balance"] or not access["shared_balance"]:
-            source = "workspace"
-        else:
-            source = "shared"
-    paid = source in ("workspace", "shared")
-    available = access.get(source + "_balance") if paid else None
-    needed = result["live_credits"] if paid else 0
-    reason = ""
-    blocked_status = 400
+    else:
+        source = cfg.get("funding", "auto")
+        if source in ("auto", "testing"):
+            source = "workspace" if access["workspace_balance"] or not access["shared_balance"] else "shared"
+        available = access[source + "_balance"]
+        needed = credits(result["cap_micros"])
     if cfg["mode"] == "live" and not access["host_key"]:
-        reason = "Live scraping needs the host's Apify key. Try a sample scrape."
-    elif cfg["mode"] == "live" and result["cap_micros"] < result["minimum_budget_micros"]:
-        minimum=result["minimum_budget_micros"]/MICRO_USD
-        reason=f"TikTok requires a $0.50 spending cap per creator. Set the total cap to at least ${minimum:.2f} or use fewer creators."
+        reason = "Set the host Apify key to use live data, or choose demo data."
     elif paid and available < needed:
-        blocked_status = 402
-        reason = f"This balance has {available} credits. The run needs up to {needed}."
+        reason, status = f"This balance has {available} credits. The run needs up to {needed}.", 402
     return dict(result, source=source, max_credits=needed, available=available,
-                ready=not reason, reason=reason, blocked_status=blocked_status)
+                estimated_credits=0 if source == "demo" else result["live_credits"],
+                unlimited=access["unlimited"], ready=not reason, reason=reason, blocked_status=status)
 
 
 def grant(d, ws, amount):

@@ -7,9 +7,13 @@ All browser calls use the same origin. The server derives workspace identity fro
 | health, session | GET | Read service readiness or current identity/CSRF token |
 | auth/signup, auth/login, auth/guest, auth/logout | POST | Open a browser workspace, access an existing account, or end a session. Signup is a backwards-compatible endpoint |
 | credits | GET | Workspace ID, workspace and shared balances, host key availability and the server's `credits_required` setting |
-| credits/quote | POST | Server-calculated price for a scrape configuration, payer, maximum credits, availability and upstream dollar cap |
+| credits/quote | POST | Server-calculated price for a scrape configuration, payer, estimated credits, actual reservation if prepaid, balance mode and availability |
 | keys, keys/{id} | GET / DELETE | List or remove your own legacy credential metadata. Browsers cannot add or change host keys. |
 | groups, groups/{id} | GET / POST / PUT / DELETE | Named creator lists and membership |
+| competitors | GET | Public account details from completed creator lookups in this workspace, grouped by platform, handle and source |
+| post-media/{snapshot}/{kind} | GET | Download post, audio or thumbnail, or display the thumbnail with `preview` |
+| accounts/profile-quote, accounts/{id}/profile-quote | POST | Quote a new or existing tracked profile lookup |
+| accounts/{id}/profile | POST | Queue a profile refresh using the selected data source |
 | jobs | POST / GET | Queue or list collections. Use the kind query for renders |
 | jobs/{id}, jobs/{id}/results | GET | Status, persisted settings or normalized result snapshots |
 | jobs/{id}/cancel, jobs/{id} | POST / DELETE | Request cancellation or delete a finished run and its observations |
@@ -21,7 +25,7 @@ All browser calls use the same origin. The server derives workspace identity fro
 | ideas/{id}/reference-score | POST / GET | Start a lookup with the reviewed funding, credit limit, price version and stable request ID. GET returns `lookup` with status and the current link's completed breakdown |
 | ideas/from-post | POST | Create a reference draft from an owned snapshot ID |
 | accounts, accounts/{id}/observations | POST | Track an account or record follower/following measurements |
-| published, published/{id}/observations | POST | Log a post or record a later measurement |
+| published, published/{id}/observations | POST | Log a post or later measurement, including optional nonnegative profile_visits |
 | accounts/{id}, published/{id} | DELETE | Remove an account or publication and its dependent measurements |
 | analytics | GET | Owned accounts, dated growth series, published posts and measurement histories |
 | learning | POST | Request status, train, activate a version or predict for an eligible post |
@@ -35,9 +39,7 @@ All browser calls use the same origin. The server derives workspace identity fro
 
 ## Scrape pricing
 
-Send the usual scrape configuration to `POST /api/credits/quote`. Set `mode` to `demo` or `live`, and `funding` to `auto`, `workspace` or `shared`. The response includes `source`, `max_credits`, `live_credits` (hosted equivalent), `version`, `estimate_micros`, `minimum_budget_micros`, `cap_micros` (millionths of a US dollar), `ready` and a reason when blocked. Estimates spend no credits.
-
-For a live run, post the configuration to `/api/jobs` with a stable `request_id` for retries. During testing the server sets `source` to `testing`, `max_credits` to 0 and `available` to null. Live runs require a configured host key and use the quoted Apify cap. Workspace and shared balances are untouched. Demo runs use local fixtures.
+Send the scrape configuration to `POST /api/credits/quote`. The response includes `estimated_credits`, `estimate_micros`, `unlimited`, `source`, `version` and `ready`. Demo estimates are zero. Live testing returns an unlimited balance, zero reservation and no provider dollar cap. A live run requires a host key and a stable `request_id` for retries. Scraped results include post snapshots, available same-origin downloads and a profile summary per creator.
 
 With `LAUNCHPAD_REQUIRE_CREDITS=1`, set `funding` to the quoted `workspace` or `shared` source and include `max_credits` and `price_version` from the quote. The selected balance must cover the maximum. The server reserves funds atomically and rejects stale quotes. A client-supplied `testing` source never changes the server's billing mode.
 
@@ -53,7 +55,7 @@ The result reports 68.24 in the view-reach family. Its weighted engagement expre
 
 ## Organizer drafts
 
-Drafts store `overall`, `caption`, `status`, `finished_url`, and an ordered `custom_fields` list. Each extra field has a `scope` of `plan` or `reference`, a `name`, and a text `value`. Reference drafts add `reference.url` and `reference.concept`. Draft links accept incomplete text and links from any site. The organizer renders valid HTTP(S) links as anchors and other input as plain text. Drafts do not fetch reference URLs. Published measurement records still validate the selected account and platform. Include the last `updated` value when saving edits.
+Drafts store `overall`, `caption`, `status`, `finished_url`, and an ordered `custom_fields` list. Each extra field has a `scope` of `plan` or `reference`, a `name`, and a text `value`. Reference drafts add `reference.url`, `reference.concept`, and optional text fields `reference.concept_2` and `reference.concept_3`. Draft links accept incomplete text and links from any site. The organizer renders valid HTTP(S) links as anchors and other input as plain text. Drafts do not fetch reference URLs. Published measurement records still validate the selected account and platform. Include the last `updated` value when saving edits.
 
 ## Main relationships
 

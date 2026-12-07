@@ -17,7 +17,7 @@ IG_PROFILE = "instagram-profile"
 TIKTOK = "tiktok-post"
 IG_REFERENCE = "instagram-reference"
 MODELS = {
-    IG_PROFILE: ("Instagram", ("views", "followers", "age_hours", "likes", "comments")),
+    IG_PROFILE: ("Instagram", ("followers", "likes", "comments")),
     TIKTOK: ("TikTok", ("views", "followers", "age_hours", "likes", "comments", "saves", "shares")),
     IG_REFERENCE: ("Instagram", FIELDS),
 }
@@ -76,6 +76,8 @@ def score(metrics, platform="Instagram", reasons=None, model=None):
     for key in FIELDS:
         reason = (reasons or {}).get(key) if key in supported else "not_applicable"
         values[key], states[key] = measurement(metrics.get(key), key, reason)
+    if model == IG_PROFILE:
+        return instagram_engagement(values, states)
     v, f, age, plays = (values[k] for k in FIELDS[:4])
     active = [k for k in weights if values[k] is not None]
     weighted = sum(weights[k] * values[k] for k in active) if active else None
@@ -98,24 +100,7 @@ def score(metrics, platform="Instagram", reasons=None, model=None):
     if exposure == 0 and ((weighted or 0) > 0 or (v == 0 and (plays or 0) > 0)):
         method = "conflicting_zero"
         message.append("Reported zero exposure conflicts with positive activity. Check the measurement times.")
-    elif model == IG_PROFILE and f and (weighted is not None or v is not None):
-        # Weight whichever independently observable signals this profile actually supplies.
-        signals, expressions = [], []
-        if weighted is not None:
-            signals.append(weighted / (0.05*f))
-            expressions.append(f"{w}/(0.05×followers)")
-        if v is not None:
-            signals.append(v / f)
-            expressions.append("views/followers")
-        method = "profile_signals" if len(signals)==2 else ("profile_interactions" if weighted is not None else "view_reach")
-        expr = ("("+" + ".join(expressions)+")/2" if len(signals)==2 else expressions[0]) + age_term
-        x = sum(signals) / len(signals) * (scale if scale is not None else 1)
-        raw, result = 100*x, 100*x/(1+x)
-    elif model == IG_PROFILE and v and weighted is not None:
-        method = "profile_engagement_rate"
-        expr = f"{w}/(0.05×views)"
-        x = weighted/(0.05*v)
-        raw, result = 100*x, 100*x/(1+x)
+
     elif exposure is not None and f is not None and f > 0:
         method = "view_reach" if source == "views" else "play_reach"
         expr = f"({source}/followers)" + age_term
@@ -146,8 +131,6 @@ def score(metrics, platform="Instagram", reasons=None, model=None):
         message.append("Plays substitute for exposure. No replay bonus applies.")
     age_methods = ("view_reach","play_reach","interaction_per_follower","profile_signals","profile_interactions")
     used_age = scale if method in age_methods else None
-    if model == IG_PROFILE and weighted is not None:
-        message.append("This profile heuristic uses 5 weighted interactions per 100 as a reference level.")
     if method in (*age_methods,"profile_engagement_rate"):
         formula = f"x = {expr}; score = 100 × x/(1+x)"
     elif result is not None:
@@ -164,6 +147,32 @@ def score(metrics, platform="Instagram", reasons=None, model=None):
             "observed":sum(n is not None for n in values.values()),"total":len(FIELDS),
             "applicable":sum(state!="not_applicable" for state in states.values()),
             "metrics":values,"states":states,"explanation":message}
+
+
+def instagram_engagement(values, states):
+    fields = MODELS[IG_PROFILE][1]
+    likes, comments, followers = (values[k] for k in ("likes", "comments", "followers"))
+    counts = [k for k in ("likes", "comments") if values[k] is not None]
+    rate = sum(values[k] for k in counts) / followers if counts and followers else None
+    comment_rate = comments / likes if likes and comments is not None else None
+    parts = []
+    if rate is not None:
+        parts.append((7 * min(rate / .03, 1), "7 × min((" + " + ".join(counts) + ")/followers/0.03, 1)"))
+    if comment_rate is not None:
+        parts.append((3 * min(comment_rate / .02, 1), "3 × min(comments/likes/0.02, 1)"))
+    mask = "".join("1" if values[k] is not None else "0" for k in fields)
+    version = "LP-4.0/" + IG_PROFILE
+    method = "mini_engagement" if parts else "insufficient"
+    return {"version": version, "model": IG_PROFILE, "platform": "Instagram", "score_max": 10,
+            "score": round(sum(n for n, _ in parts), 2) if parts else None, "method": method,
+            "formula": " + ".join(term for _, term in parts) or "No usable ratio",
+            "scenario": "".join("?" if values[k] is None else "0" if values[k] == 0 else "+" for k in fields),
+            "comparison_group": f"{version}/{method}/{mask}", "coverage_mask": mask,
+            "observed": mask.count("1"), "total": len(fields), "applicable": len(fields),
+            "metrics": values, "states": states, "engagement_rate": rate, "comment_rate": comment_rate,
+            "weighted_engagement": None, "engagement_formula": None, "exposure_per_follower": None,
+            "age_adjustment": None, "play_adjustment": None, "raw": None, "source": None,
+            "explanation": ["Up to 7 points for interactions per follower and 3 for comments per like. Missing inputs earn no points for unavailable ratios."]}
 
 
 def formula_catalog(platform, model=None):

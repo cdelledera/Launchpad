@@ -53,13 +53,13 @@ class ActorModels(unittest.TestCase):
             job,posts=self.client.run(mode="live",limit=100,lookup=True,media=["Image"])
         self.assertEqual((job["status"],job["found"],job["saved"],job["config"]["limit"]),("Complete",3,1,12))
         self.assertEqual(len(calls),1)
-        self.assertEqual(calls[0][0],{"usernames":["example"],"includeAboutSection":False})
-        self.assertEqual(calls[0][1]["maxTotalChargeUsd"],"0.002600")
+        self.assertEqual(calls[0][0],{"usernames":["example"],"includeAboutSection":True})
+        self.assertNotIn("maxTotalChargeUsd",calls[0][1])
         post=posts[0]
         self.assertEqual(post["provenance"]["actor"],"dSCLg0C3YEZ83HzYX")
         self.assertEqual((post["provenance"]["offset"],post["provenance"]["post_index"]),(0,0))
         grade=post["breakdown"]
-        self.assertEqual((grade["model"],grade["method"],grade["score"]),(IG_PROFILE,"profile_interactions",50))
+        self.assertEqual((grade["model"],grade["method"],grade["score"]),(IG_PROFILE,"mini_engagement",10))
         self.assertEqual(grade["states"]["views"],"not_applicable")
         self.assertEqual(grade["states"]["saves"],"not_applicable")
         with db() as d:
@@ -67,18 +67,15 @@ class ActorModels(unittest.TestCase):
         idea=self.client.request("/api/ideas/from-post","POST",{"snapshot_id":post["snapshot_id"]},expected=201)
         self.assertEqual(idea["breakdown"],grade)
 
-    def test_tiktok_payload_floor_and_flat_or_nested_rows(self):
+    def test_uncapped_tiktok_and_flat_or_nested_rows(self):
         base=dict(createTimeISO="2026-01-14T12:00:00Z",playCount=100,diggCount=20,collectCount=4,
                   commentCount=0,shareCount=3,repostCount=999)
         rows=[dict(base,webVideoUrl="https://www.tiktok.com/@example/video/100",**{"authorMeta.fans":80}),
               dict(base,id="200",authorMeta={"name":"example","fans":0},isSlideshow=True)]
         cfg=dict(platform="TikTok",mode="live",handles=["example","other"],budget=.99)
         q=self.client.request("/api/credits/quote","POST",cfg)
-        self.assertFalse(q["ready"])
-        self.assertIn("$1.00",q["reason"])
-        with patch.object(providers,"remote") as remote:
-            self.client.request("/api/jobs","POST",dict(cfg,request_id=uid()),expected=400)
-            remote.assert_not_called()
+        self.assertTrue(q["ready"])
+        self.assertNotIn("cap_micros",q)
         calls,transport=self.transport("GdWCkxBtKWOsKjdch",rows)
         with transport:
             job,posts=self.client.run(mode="live",platform="TikTok",limit=3,budget=.50,
@@ -86,9 +83,9 @@ class ActorModels(unittest.TestCase):
         self.assertEqual((job["status"],job["saved"]),("Complete",2))
         self.assertEqual(len(calls),1)
         self.assertEqual(calls[0][0],{"profiles":["example"],"resultsPerPage":3,"profileScrapeSections":["videos"],
-            "profileSorting":"latest","shouldDownloadVideos":False,"oldestPostDateUnified":"2026-01-01","newestPostDate":"2026-02-01"})
-        self.assertEqual(calls[0][1]["maxTotalChargeUsd"],"0.500000")
-        self.assertEqual(job["config"]["pricing"]["estimate_micros"],16000)
+            "profileSorting":"latest","shouldDownloadVideos":True,"shouldDownloadCovers":True,"shouldDownloadSlideshowImages":True,"oldestPostDateUnified":"2026-01-01","newestPostDate":"2026-02-01"})
+        self.assertNotIn("maxTotalChargeUsd",calls[0][1])
+        self.assertEqual(job["config"]["pricing"]["estimate_micros"],19900)
         self.assertEqual({p["media"] for p in posts},{"Video","Slideshow"})
         for p in posts:
             g=p["breakdown"]
@@ -103,7 +100,7 @@ class ActorModels(unittest.TestCase):
         idea=self.reference("https://instagram.com/reel/AbC_10/?utm_source=share")
         path="/api/ideas/"+idea["id"]+"/reference-"
         q=self.client.request(path+"quote","POST",{})
-        self.assertEqual((q["source"],q["cap_micros"],q["max_credits"]),("testing",4500,0))
+        self.assertEqual((q["source"],q["estimate_micros"],q["max_credits"]),("testing",4500,0))
         self.client.request(path+"score","POST",{"reference_url":"instagram.com/p/Other","request_id":uid()},expected=409)
         visitor=Client();visitor.guest()
         visitor.request(path+"score",expected=404)
@@ -120,7 +117,7 @@ class ActorModels(unittest.TestCase):
             while jobs.tick(): pass
         self.assertEqual(len(calls),1)
         self.assertEqual(calls[0][0],{"postUrls":["https://www.instagram.com/reel/AbC_10/"]})
-        self.assertEqual(calls[0][1]["maxTotalChargeUsd"],"0.004500")
+        self.assertNotIn("maxTotalChargeUsd",calls[0][1])
         self.assertEqual(self.client.request(path+"score","POST",payload,expected=202),job)
         lookup=self.client.request(path+"score")["lookup"];grade=lookup["breakdown"]
         self.assertEqual((lookup["status"],lookup["mode"],grade["model"],grade["method"]),("Complete","live",IG_REFERENCE,"play_reach"))
@@ -173,8 +170,9 @@ class ActorModels(unittest.TestCase):
                 self.assertTrue(grade["score"] is None or math.isfinite(grade["score"]) and 0<=grade["score"]<=100)
             self.assertEqual(len(scenarios),3**len(fields))
         profile=lambda **kw: score(kw,"Instagram",model=IG_PROFILE)
-        self.assertEqual(profile(followers=1000,views=2000,likes=50,age_hours=24)["score"],60)
-        self.assertEqual(profile(views=1000,comments=25)["score"],50)
-        self.assertIsNone(profile(views=0,likes=2,followers=100)["score"])
+        self.assertEqual(profile(followers=1000,views=2000,likes=50,age_hours=24)["score"],7)
+        self.assertIsNone(profile(views=1000,comments=25)["score"])
+        self.assertEqual(profile(views=0,likes=2,followers=100)["score"],4.67)
+        self.assertEqual(profile(followers=10000,likes=300,comments=3)["score"],8.5)
         self.assertEqual(profile(likes=0,followers=10)["score"],0)
         self.assertIsNone(profile(likes=100)["score"])

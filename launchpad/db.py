@@ -87,6 +87,9 @@ def initialize():
                     if d.pg:
                         statement=statement.replace("CREATE VIEW IF NOT EXISTS","CREATE OR REPLACE VIEW")
                     d.run(statement)
+            if version == 5:
+                from .profiles import backfill
+                backfill(d)
             d.run("INSERT INTO schema_version VALUES(?)",(version,))
         from .credential_files import migrate
         migrate(d)

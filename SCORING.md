@@ -4,7 +4,7 @@ Each scrape uses the fields published by its own actor. Open **Post details** or
 
 | Source | Actor ID | Available scoring inputs | CSV scenarios |
 |---|---|---|---:|
-| [Instagram Profile Scraper](https://apify.com/apify/instagram-profile-scraper) | `dSCLg0C3YEZ83HzYX` | `followersCount` on the profile, then `timestamp`, `likesCount`, `commentsCount` and optional `videoViewCount` on each recent post | 243 |
+| [Instagram Profile Scraper](https://apify.com/apify/instagram-profile-scraper) | `dSCLg0C3YEZ83HzYX` | `followersCount` on the profile, plus `likesCount` and `commentsCount` on the post | 27 |
 | [TikTok Scraper](https://apify.com/clockworks/tiktok-scraper) | `GdWCkxBtKWOsKjdch` | `playCount` (views), `diggCount` (likes), `commentCount`, `collectCount` (saves), `shareCount`, `authorMeta.fans` and `createTimeISO` or `createTime` | 2,187 |
 | [Instagram Post & Reel Details](https://apify.com/data-slayer/instagram-post-details) | `LjQn99w1uTJa26p3T` | `view_count`, `play_count`, `like_count`, `comment_count`, `save_count`, `share_count`, `repost_count`, `owner_follower_count` and `posted_at` or `taken_at`. The actor supplies availability flags for saves and shares. | 19,683 |
 
@@ -14,18 +14,13 @@ Each scrape uses the fields published by its own actor. Open **Post details** or
 
 ### Instagram profiles
 
-`W = likes + 2 × comments`. The actor returns up to 12 recent posts per profile. Date and format filters apply within those posts. The profile follower count applies to posts by that creator. Carousel slides do not become separate posts.
+Each profile supplies up to 12 recent posts. Launchpad applies date and format filters, then calculates an engagement score out of 10 using the profile's follower count and the post's visible likes and comments.
 
-| Available evidence | Equation |
-|---|---|
-| Positive F, observed views V and W | `S(A × (V/F + W/(0.05F)) / 2)` |
-| Positive F, W available, views unavailable | `S(A × W/(0.05F))` |
-| Positive F, V available, W unavailable | `S(A × V/F)` |
-| F unavailable or zero, positive V and observed W | `S(W/(0.05V))` |
-| Insufficient evidence or zero views with positive activity | N/A |
+- Up to 7 points for interactions per follower: `7 × min((visible likes + visible comments) / (0.03 × followers), 1)`. A positive follower count and at least one observed interaction count are required.
+- Up to 3 points for comments per like: `3 × min(comments / (0.02 × likes), 1)`. This requires visible comments and positive likes.
+- Add the available terms. A measured zero contributes zero. If neither ratio is measurable, the score is unavailable.
 
-The 5% reference level is a design choice. Five weighted interactions per 100 followers at 24 hours gives a photo a score of 50. For example, 40 likes and five comments on a photo with 1,000 followers gives `W = 50` and a score of 50. If only those five comments are visible, `W = 10` and the score is 16.67. The comparison group records the difference in coverage.
-
+A post with 300 likes, three comments and 10,000 followers earns 8.5/10. Images and videos use the same scale. Existing research results use their saved counts to display the current mini score.
 ### TikTok research and Instagram references
 
 TikTok uses `W = likes + 2 × comments + 3 × saves + 5 × shares`. `D = playCount` supplies the view count once. Repost counts and independent replay counts have no term in this model.
@@ -45,7 +40,7 @@ For a reference with 2,000 plays, no views, 1,000 followers, five reposts, zero 
 
 ### Complete actor catalogs
 
-Settings and the `formulas/` folder provide `instagram-profile.csv`, `tiktok-post.csv` and `instagram-reference.csv`. Every supported field takes one of three numeric states: missing, measured zero or measured positive. The catalogs cover all 22,113 combinations. Hidden, disabled, invalid, unsupported and unreported states retain separate labels in each score. When several reasons all remove a term, they share its equation. Each score keeps its model, method and observed-field mask for comparisons. Existing snapshots retain their original version.
+Settings and the `formulas/` folder provide `instagram-profile.csv`, `tiktok-post.csv` and `instagram-reference.csv`. Every supported field takes one of three numeric states: missing, measured zero or measured positive. The catalogs cover all 21,897 combinations. Hidden, disabled, invalid, unsupported and unreported states retain separate labels in each score. When several reasons all remove a term, they share its equation. Each score keeps its model, method and observed-field mask for comparisons. Original snapshot inputs stay available for recalculation.
 
 ## Manual inputs and stored LP-2.0 scores
 

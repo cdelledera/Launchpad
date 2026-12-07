@@ -25,7 +25,7 @@ page("settings",async()=>{
     <div class="metric-row"><span>Shared trial pool</span><strong>${wallet.host_key?fmt(wallet.shared_balance)+" credits":"Unavailable"}</strong></div>
     <p class="hint">One hosted credit has a face value of $0.01. Each live quote shows the maximum reservation. Unused credits return after the provider confirms the cost.</p>
     <p class="hint">Workspace ID for credit grants</p><code class="workspace-id">${esc(wallet.workspace_id)}</code>`:
-    '<div class="metric-row"><span>Live testing</span><strong>0 credits per scrape</strong></div><p class="hint">Credit billing is paused. Live scrapes use the host’s Apify account. Sample scrapes run locally.</p>');
+    '<div class="metric-row"><span>Live testing</span><strong>Unlimited credits</strong></div><p class="hint">Each live collection shows an estimate before you start. Sample collections cost 0 credits.</p>');
   const catalogs=[["Instagram profiles","Instagram","instagram-profile"],["TikTok posts","TikTok","tiktok-post"],["Instagram references","Instagram","instagram-reference"],["Manual Instagram","Instagram",""],["Manual TikTok","TikTok",""]];
   const rules=panel("Scoring rules",`<p class="hint">Download the equations for every missing, zero and positive combination each source supports.</p>
     <div class="actions">${catalogs.map(([label,platform,model])=>'<a class="button" href="/api/formulas.csv?platform='+platform+(model?'&amp;model='+model:'')+'" download>'+label+' CSV</a>').join("")}${button("Try calculator","calculator")}</div>`);

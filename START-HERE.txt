@@ -1,0 +1,30 @@
+Launchpad group test
+December 6, 2026
+
+1. Extract the ZIP into a new folder on your computer. Open the extracted folder.
+2. Use Python 3.12 if you need to install Python. The app requires Python 3.10 or newer.
+   Python downloads: https://www.python.org/downloads/
+3. Double-click Start-on-Mac.command on a Mac or Start-on-Windows.cmd on Windows.
+   On Linux, open a terminal in the extracted folder and run python3 start_local.py.
+   The first launch downloads Python packages into this folder and needs internet access.
+4. Wait for “Launchpad is ready at” and open the address printed in the terminal.
+   The usual address is http://127.0.0.1:8800/#scraper. If port 8800 is busy, use the
+   address from the terminal instead. Keep the terminal window open while testing.
+5. In Content Scraper, click Try sample scrape. The demo works without signing up,
+   making a payment, or entering an API key.
+
+Try these features
+• Open Creator Groups to see the sample accounts and follower counts.
+• Choose Plan Content From This Post to create a plan from a sample post.
+• Open Account Analytics, add an account, and choose Try a demo profile.
+• To test Video Editor, use demo-media/sample.mp4. Video editing and export require
+  FFmpeg and FFprobe on your PATH. Then split or move a clip and queue an export.
+
+On macOS, if double-clicking the launcher fails, open this folder in VS Code,
+choose Terminal > New Terminal, and run: python3 start_local.py
+On Windows, the equivalent command is: py -3 start_local.py
+
+Each tester runs a separate local workspace. Your scrapes and drafts stay on your
+computer. Live Apify collection requires a host key and incurs provider usage.
+README.md covers optional live setup. The ZIP includes sample media and a blank
+key template. To stop Launchpad, click the terminal and press Control+C.

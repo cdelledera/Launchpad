@@ -27,12 +27,12 @@ class Organizer(unittest.TestCase):
                   {"scope":"reference","name":"Shot list","value":"Starts with a wide shot"}]
         idea=self.c.request("/api/ideas","POST",{"type":"Reference","status":"In Progress","overall":"Next video",
                     "caption":"New caption","finished_url":"an editing draft","custom_fields":fields,
-                    "reference":{"url":"http://example.org/notes","concept":"Light changes across a room"}})
+                    "reference":{"url":"http://example.org/notes","concept":"Light changes across a room","concept_2":"Color","concept_3":"Window"}})
         for typed in ("https://vimeo.com/1234","link to find later","https://","data:text/plain,notes",""):
             new_fields=[dict(fields[0],name="Locations"),fields[1]]
             edited=self.c.request("/api/ideas/"+idea["id"],"PUT",{"updated":idea["updated"],
                               "reference":{"url":typed},"custom_fields":new_fields})
-            self.assertEqual(edited["reference"],{"url":typed,"concept":"Light changes across a room"})
+            self.assertEqual(edited["reference"],{"url":typed,"concept":"Light changes across a room","concept_2":"Color","concept_3":"Window"})
             self.assertEqual(edited["custom_fields"],new_fields)
             self.assertEqual(edited["finished_url"],"an editing draft")
             idea=edited

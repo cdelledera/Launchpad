@@ -71,6 +71,9 @@ def idea_row(row):
         data["custom_fields"] = legacy_notes(data)
         if not data.get("overall"):
             data["overall"] = data.get("title","")
+    if data.get("snapshot_id") and data.get("breakdown") and data.get("platform"):
+        from .jobs import current_post
+        data["breakdown"] = current_post(data)["breakdown"]
     return dict(data,id=row["id"],source_id=row["source_id"],created=row["created"],updated=row["updated"])
 
 
@@ -98,6 +101,9 @@ def save_idea(d,ws,b,item=None):
         demand(isinstance(incoming,dict), "Invalid reference.")
         ref = {**(previous.get("reference") or {}), **incoming}
         info["reference"] = {k:bounded_text(ref,k) for k in ("url","concept")}
+        for key in ("concept_2", "concept_3"):
+            if ref.get(key):
+                info["reference"][key] = bounded_text(ref, key)
         if "metrics" in b or "reasons" in b:
             info["breakdown"] = score(b.get("metrics") or {}, platform or "Instagram", b.get("reasons"))
         elif previous.get("breakdown") is not None:
@@ -142,7 +148,7 @@ def add_account(d,ws,body):
     platform=body.get("platform"); h=handles(body.get("handle"))
     demand(platform in MEDIA and len(h)==1,"Choose one platform and handle.")
     item=uid()
-    cur=d.run("INSERT INTO accounts VALUES(?,?,?,?,?,?) ON CONFLICT(ws,platform,handle) DO NOTHING",
+    cur=d.run("INSERT INTO accounts(id,ws,platform,handle,label,created) VALUES(?,?,?,?,?,?) ON CONFLICT(ws,platform,handle) DO NOTHING",
               (item,ws,platform,h[0],bounded_text(body,"label",100),time.time()))
     demand(cur.rowcount,"You already track this account.",409)
     return {"id":item}
@@ -152,8 +158,8 @@ def add_followers(d,ws,item,b):
     f,_=measurement(b.get("followers"),"followers",""); g,s=measurement(b.get("following"),"followers","")
     demand(f is not None and s!="invalid","Follower counts must be nonnegative whole numbers.")
     when=point(b.get("observed"),"observation time")
-    d.run("""INSERT INTO followers VALUES(?,?,?,?,?) ON CONFLICT(account_id,observed) DO UPDATE
-             SET follower_count=excluded.follower_count,following_count=excluded.following_count""",(uid(),item,when,f,g))
+    d.run("""INSERT INTO followers(id,account_id,observed,follower_count,following_count) VALUES(?,?,?,?,?) ON CONFLICT(account_id,observed) DO UPDATE
+             SET follower_count=excluded.follower_count,following_count=excluded.following_count,source=excluded.source""",(uid(),item,when,f,g))
     return {"saved":True}
 
 def posted(d,ws,b,item=None):
@@ -185,22 +191,25 @@ def posted(d,ws,b,item=None):
     reasons={k:v for k,v in reasons.items() if k!="age_hours"}
     grade=score(metrics,account["platform"],reasons)
     demand("invalid" not in grade["states"].values(),"Correct invalid counts or mark them unavailable.")
-    d.run("""INSERT INTO measurements VALUES(?,?,?,?,?,?) ON CONFLICT(post_id,observed) DO UPDATE
-             SET payload=excluded.payload,score_value=excluded.score_value,method=excluded.method""",
-          (uid(),item,observation,dump(grade),grade["score"],grade["method"]))
+    visits, state = measurement(b.get("profile_visits"), "profile_visits", None)
+    demand(state != "invalid", "Profile visits must be a nonnegative whole number.")
+    d.run("""INSERT INTO measurements(id,post_id,observed,payload,score_value,method,profile_visits) VALUES(?,?,?,?,?,?,?) ON CONFLICT(post_id,observed) DO UPDATE
+             SET payload=excluded.payload,score_value=excluded.score_value,method=excluded.method,profile_visits=excluded.profile_visits""",
+          (uid(),item,observation,dump(grade),grade["score"],grade["method"],visits))
     return {"id":item,"breakdown":grade}
 
 def analytics(d,ws):
-    accounts=d.all("SELECT id,platform,handle,label,created FROM accounts WHERE ws=? ORDER BY platform,handle",(ws,))
+    accounts=d.all("SELECT a.id,a.platform,a.handle,a.label,a.created,a.profile,a.profile_job,j.status AS profile_status,j.note AS profile_note FROM accounts a LEFT JOIN jobs j ON a.profile_job=j.id AND j.ws=a.ws WHERE a.ws=? ORDER BY a.platform,a.handle",(ws,))
     followers=d.all("""SELECT f.* FROM followers f JOIN accounts a ON a.id=f.account_id
                        WHERE a.ws=? ORDER BY f.observed""",(ws,))
     for a in accounts:
+        a["profile"] = json.loads(a["profile"])
         a["profile_url"]=profile_url(a["platform"],a["handle"])
         a["history"]=[f for f in followers if f["account_id"]==a["id"]]
     posts=d.all("SELECT id,account_id,idea_id,source_id,url,media,published FROM published WHERE ws=? ORDER BY published DESC",(ws,))
     obs=d.all("""SELECT m.* FROM measurements m JOIN published p ON p.id=m.post_id WHERE p.ws=? ORDER BY m.observed""",(ws,))
     by_post={}
     for r in obs:
-        by_post.setdefault(r["post_id"],[]).append({"observed":r["observed"],"breakdown":json.loads(r["payload"])})
+        by_post.setdefault(r["post_id"],[]).append({"observed":r["observed"],"profile_visits":r["profile_visits"],"breakdown":json.loads(r["payload"])})
     for p in posts: p["history"]=by_post.get(p["id"],[])
     return {"accounts":accounts,"posts":posts}

@@ -199,7 +199,7 @@ class Workflows(unittest.TestCase):
             calls.append((method,path,key))
             if path.startswith("actors/"):
                 if key==tokens[0]: raise providers.ProviderError(401)
-                self.assertEqual(query["maxTotalChargeUsd"],"0.002600")
+                self.assertNotIn("maxTotalChargeUsd",query)
                 return {"data":{"id":"remote-fixture","defaultDatasetId":"dataset-fixture"}}
             self.assertEqual(key,tokens[1])
             if path.startswith("actor-runs/"): return {"data":{"status":"SUCCEEDED","usageTotalUsd":0.0026,"defaultDatasetId":"dataset-fixture"}}
