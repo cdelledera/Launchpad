@@ -14,9 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+        with: { python-version: "3.12" }
       - uses: actions/setup-node@v4
-        with: {node-version: "22"}
+        with: { node-version: "22" }
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
       - run: python -m tests.postgres_flow
@@ -25,5 +25,7 @@ jobs:
       - run: node --test tests/frontend.test.mjs
       - run: python -m pip install playwright pip-audit
       - run: python -m playwright install --with-deps chromium
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python tests/browser_flow.py
       - run: pip-audit -r requirements.txt
