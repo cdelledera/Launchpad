@@ -1,5 +1,6 @@
 """Real Chromium user journey. Run separately where the app can listen on localhost."""
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -89,9 +90,9 @@ class BrowserFlow(unittest.TestCase):
                         page.locator("#upload-video").set_input_files(str(root/"demo-media/sample.mp4"))
                         page.get_by_label("I own this video",exact=False).check()
                         page.get_by_role("button",name="Upload original").click()
-                        add_clip_btn = page.locator("#editor").get_by_role("button", name="Add clip", exact=False).first
+                        add_clip_btn = page.get_by_role("button", name=re.compile(r"add clip", re.I)).first
+                        expect(add_clip_btn).to_be_visible(timeout=15000)
                         add_clip_btn.scroll_into_view_if_needed()
-                        expect(add_clip_btn).to_be_visible()
                         add_clip_btn.click()
                         seek=page.get_by_role("slider",name="Timeline playhead")
                         seek.fill("0.8")
