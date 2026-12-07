@@ -92,8 +92,12 @@ class BrowserFlow(unittest.TestCase):
                         with page.expect_response(lambda r: "/api/" in r.url and r.request.method == "POST") as resp_info:
                             page.get_by_role("button",name="Upload original").click()
                         resp = resp_info.value
-                        self.assertIn(resp.status, (200, 201), f"Upload failed ({resp.status}): {resp.text()}")
-                        self.assertEqual(resp.status, 200, f"Upload failed ({resp.status}): {resp.text()}")
+                        if resp.status not in (200, 201):
+                            try:
+                                body = resp.text()
+                            except Exception:
+                                body = "<unavailable>"
+                            self.fail(f"Upload failed ({resp.status}) at {resp.url}: {body}")
                         add_clip_btn = page.get_by_role("button", name=re.compile(r"add clip", re.I)).first
                         expect(add_clip_btn).to_be_visible(timeout=15000)
                         add_clip_btn.click()
