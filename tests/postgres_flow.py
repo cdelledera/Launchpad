@@ -8,7 +8,7 @@ if __name__=="__main__":
     os.environ["DATABASE_URL"]=os.environ["LAUNCHPAD_TEST_DATABASE_URL"]
     initialize();c=Client();c.guest()
     try:
-        j,posts=c.run(platform="TikTok",handles=["db.fixture"],limit=3)
+        j,posts=c.fixture_run(platform="TikTok",handles=["db.fixture"],limit=3)
         assert j["status"]=="Complete" and len(posts)==3
         draft=c.request("/api/ideas/from-post","POST",{"snapshot_id":posts[0]["snapshot_id"]},expected=201)
         assert draft["source_id"]==posts[0]["id"]

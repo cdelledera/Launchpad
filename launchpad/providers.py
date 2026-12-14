@@ -1,5 +1,4 @@
-"""Allowlisted Apify transport, platform-specific normalization and offline fixtures."""
-import hashlib
+"""Allowlisted Apify transport and platform-specific normalization."""
 import json
 import math
 import os
@@ -37,11 +36,8 @@ def config(body):
     creators=handles(body.get("handles"))
     media=body.get("media") or ["All"]
     demand(isinstance(media,list) and all(x in ["All",*MEDIA[platform]] for x in media),"Choose supported media types.")
-    mode=body.get("mode","demo")
-    demand(mode in ("demo","live"),"Choose a data source.")
+    demand(body.get("mode","live") == "live", "Only live Apify collections are available.")
     funding=body.get("funding","auto")
-    if mode == "demo" and funding == "demo":
-        funding = "auto"
     demand(funding in ("auto","workspace","shared","testing"),"Unrecognized scrape funding source.")
     limit=integer(body.get("limit",10),1,100,"Per-creator limit")
     days=body.get("days",30)
@@ -54,7 +50,7 @@ def config(body):
         days=None
 
     model = IG_PROFILE if platform=="Instagram" else TIKTOK
-    return dict(platform=platform,model=model,handles=creators,media=list(dict.fromkeys(media)),mode=mode,funding=funding,
+    return dict(platform=platform,model=model,handles=creators,media=list(dict.fromkeys(media)),mode="live",funding=funding,
                 limit=min(limit,12) if model==IG_PROFILE else limit, days=days,start=start,end=end,lookup=False)
 
 def bounds(cfg, now):
@@ -311,21 +307,3 @@ def normalize(platform,row,requested,observed,profile_count=None,model=None):
             "creator_id":str(first(row,"ownerId") or fields.get("id") or "")[:150],
             "hashtags":[str(t.get("name","") if isinstance(t,dict) else t)[:100] for t in tags[:100]] if isinstance(tags,list) else [],
             "breakdown":grade}
-
-def fixtures(platform,handle,now,count):
-    """Deterministic example identities. Never fetch these synthetic post URLs."""
-    themes=["A hook built around a single question","Three edits to compare side by side","What changed between two takes"]
-    for i in range(count):
-        key=hashlib.sha256(f"fixture:{platform}:{handle}:{i}".encode()).hexdigest()[:14]
-        age=(i+1)*5*3600; views=[24000,8400,None,0,1750,19200][i%6]
-        base={"id":"demo"+key}
-        if platform=="Instagram":
-            yield dict(base,shortCode="demo"+key,ownerUsername=handle,type=["Video","Image","Sidecar"][i%3],
-                       productType="clips" if i%3==0 else "feed",timestamp=now-age,caption=themes[i%3],
-                       likesCount=-1 if i%3==0 else 120+i*8,commentsCount=0 if i%2 else 14,isCommentsDisabled=i%2==1,
-                       videoViewCount=views,videoPlayCount=int(views*1.18) if views and i%3==0 else None,
-                       followersCount=5000 if i%3!=2 else None,musicInfo={"song_name":"Original audio"})
-        else:
-            yield dict(base,authorMeta={"name":handle,"nickName":"Demo creator","fans":12500,"following":180,"heart":68000,"video":105,"createTime":1583020800},createTime=now-age,
-                       text=themes[i%3],playCount=views,diggCount=None if i%2 else 95,shareCount=i*3,collectCount=i*4,
-                       commentsDisabled=i%2==1,commentCount=0,isSlideshow=i%3==1,musicMeta={"musicName":"Original sound"})

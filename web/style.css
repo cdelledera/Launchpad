@@ -107,7 +107,24 @@ dialog::backdrop { background:#11152399; } .dialog-top { display:flex; justify-c
 .notice { background:var(--soft); border-left:3px solid var(--accent); border-radius:5px; padding:.7rem .8rem; } .error { color:var(--accent); font-weight:600; }
 .clip { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; padding:.6rem; border:1px solid var(--line); background:var(--soft); border-radius:9px; }
 .clip img { width:68px; height:43px; object-fit:cover; border-radius:4px; }
-.player { position:relative; overflow:hidden; background:#111; max-height:360px; max-width:100%; margin:0 auto; }.player video { width:100%; height:100%; object-fit:cover; display:block; }.preview-text { position:absolute; transform:translate(-50%,-50%); text-align:center; white-space:pre-wrap; pointer-events:none; }
+.player { position:relative; overflow:hidden; background:#111; max-height:360px; max-width:100%; margin:0 auto; }
+.player video { width:100%; height:100%; object-fit:cover; display:block; }
+#live-text { position:absolute; inset:0; container-type:inline-size; pointer-events:none; }
+.preview-text { position:absolute; left:var(--text-x); transform:translate(-50%,-50%); text-align:center; white-space:pre-wrap; }
+.preview-text[data-style="Panel"] { background:#0009; }
+.preview-text[data-style="Snapchat"] {
+  left:0;
+  width:100%;
+  transform:translateY(-50%);
+  background:#000a;
+}
+.preview-text[data-style="Snapchat"] > span {
+  display:block;
+  position:relative;
+  left:var(--text-x);
+  width:90%;
+  transform:translateX(-50%);
+}
 [hidden],.hidden { display:none !important; }
 @media(max-width:1000px) { .columns { grid-template-columns:1fr; } .rail { grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); } }
 @media(max-width:760px) { #sidebar { transform:translateX(-105%); transition:transform .16s; top:59px; box-shadow:4px 8px 28px #0003; } body.menu-open #sidebar { transform:none; } main { margin:0; } #menu { display:inline-flex; } .topbar { position:sticky; top:0; z-index:4; min-height:59px; } .topbar>span { margin-right:auto; } .stat-grid,.grid3 { grid-template-columns:1fr; }.stage { padding-bottom:2rem; } }

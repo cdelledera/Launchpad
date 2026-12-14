@@ -9,7 +9,6 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import unquote, urljoin, urlsplit
 from urllib.request import HTTPSHandler, Request, build_opener
-from .db import ROOT
 from .providers import NoRedirect, provider_tls_context, safe_link
 from .security import Problem, demand
 
@@ -48,14 +47,11 @@ def assets(post):
 
 
 def present(post):
-    items, thumb, audio = assets(post)
+    items, thumb, audio = assets(post) if post.get("mode") != "demo" else ([], "", "")
     video = any(k == "video" for k, _ in items)
-    sample = post.get("mode") == "demo"
-    sample_video = sample and post.get("media") in ("Video","Reel")
     base = "/api/post-media/" + post["snapshot_id"] + "/"
     post["downloads"] = {name: base+name for name, available in (
-        ("post", sample or items), ("thumbnail", sample or thumb or items),
-        ("audio", sample_video or audio or video)) if available}
+        ("post", items), ("thumbnail", thumb or items), ("audio", audio or video)) if available}
     for k in ("audio_url","video_url","media_items","thumbnail"):
         post.pop(k, None)
     post["thumbnail"] = base+"preview" if "thumbnail" in post["downloads"] else ""
@@ -131,13 +127,9 @@ def convert(source, target, audio):
 
 
 def prepare(post, kind, tmp, authorization=None):
+    demand(post.get("mode") != "demo", "Archived sample posts have no downloadable media.", 410)
     items, thumb, audio = assets(post)
     movie = next((u for k,u in items if k=="video"), "")
-    if post.get("mode") == "demo":
-        video = post.get("media") in ("Video","Reel")
-        demand(kind != "audio" or video, "This sample has no audio.", 404)
-        ext = "mp3" if kind == "audio" else "mp4" if kind == "post" and video else "jpg"
-        return ROOT/"demo-media"/("sample."+ext)
     if kind == "post" and len(items) > 1:
         output = tmp/"post.zip"
         room = MAX_BYTES

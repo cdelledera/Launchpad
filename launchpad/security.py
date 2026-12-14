@@ -46,7 +46,7 @@ def account(d, email, password, create=False, guest=False):
         added = d.run("INSERT INTO users VALUES(?,?,?,?,?) ON CONFLICT(email) DO NOTHING",
                       (user,None if guest else email,token,int(guest),time.time()))
         demand(added.rowcount, "Unable to create an account with these details.",409)
-        d.run("INSERT INTO spaces VALUES(?,?)",(ws,"Practice workspace" if guest else "Creator workspace"))
+        d.run("INSERT INTO spaces VALUES(?,?)",(ws,"Creator workspace"))
         d.run("INSERT INTO members VALUES(?,?,'owner')",(user,ws))
     else:
         row=d.one("SELECT * FROM users WHERE email=?",(email,))

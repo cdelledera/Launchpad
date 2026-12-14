@@ -1,5 +1,6 @@
 import csv
 import itertools
+import json
 import math
 import os
 import tempfile
@@ -93,6 +94,59 @@ class ActorModels(unittest.TestCase):
             self.assertTrue(all(g["states"][k]=="not_applicable" for k in ("plays","reposts")))
         self.assertEqual({p["breakdown"]["metrics"]["followers"] for p in posts},{80,0})
 
+    def test_tiktok_creator_medians_repeated_scrapes_and_saved_results(self):
+        base = {"authorMeta":{"name":"example","fans":1_000_000}, "createTime":time.time()-3*86400}
+        peers = [dict(base, id=str(i), playCount=v, diggCount=5000, shareCount=10)
+                 for i, v in enumerate([80_000, 90_000, 100_000, 110_000, 8_000_000], 1)]
+        target = dict(base, id="90", playCount=300_000, diggCount=15_000)
+        missing = dict(base, id="91", shareCount=20)
+        young = dict(base, id="92", playCount=99, createTime=time.time()-3600)
+        photo = dict(base, id="93", playCount=99, isSlideshow=True)
+        conflict = dict(base, id="94", playCount=0, diggCount=16)
+        def scrape(client, rows):
+            _, transport = self.transport("GdWCkxBtKWOsKjdch", rows)
+            with transport:
+                job, posts = client.run(platform="TikTok", mode="live", limit=20)
+            self.assertEqual(job["status"], "Complete")
+            return job["id"], {p["external_id"]:p for p in posts}
+
+        first, posts = scrape(self.client, [target, young, *peers, missing, photo, conflict, target])
+        snapshot = posts["90"]["snapshot_id"]
+        grade = posts["90"]["breakdown"]
+        self.assertEqual((grade["score"],grade["baseline"]["posts"],grade["baseline"]["median"]),(67.5,5,100_000))
+        self.assertEqual((posts["91"]["breakdown"]["method"],posts["91"]["breakdown"]["score"]),
+                         ("creator_interactions",66.67))
+        self.assertEqual(posts["94"]["breakdown"]["method"],"conflicting_zero")
+        idea = self.client.request("/api/ideas/from-post","POST",{"snapshot_id":snapshot},expected=201)
+        self.assertEqual(idea["breakdown"],grade)
+        _, again = scrape(self.client,[target,peers[0]])
+        repeated = again["90"]["breakdown"]
+        self.assertEqual((repeated["baseline"],repeated["score"]),(grade["baseline"],grade["score"]))
+        self.assertGreaterEqual(repeated["metrics"]["age_hours"],grade["metrics"]["age_hours"])
+        other = Client()
+        other.guest()
+        _, isolated = scrape(other,[target])
+        self.assertEqual(isolated["90"]["breakdown"]["method"],"tiktok_engagement_only")
+        _, later = scrape(self.client,[dict(base,id="95",playCount=8_000_000)])
+        self.assertGreater(later["95"]["breakdown"]["baseline"]["posts"],5)
+
+        # An upgrade uses the observations available to the original collection.
+        with db() as d:
+            data = json.loads(d.one("SELECT payload FROM observations WHERE id=?",(snapshot,))["payload"])
+            old = dict(grade,version="LP-3.0/tiktok-post",method="view_reach",score=12.34)
+            data["breakdown"] = old
+            d.run("UPDATE observations SET payload=?,score_value=?,method=? WHERE id=?",
+                  (json.dumps(data),old["score"],old["method"],snapshot))
+            d.run("DELETE FROM schema_version WHERE version=6")
+        initialize()
+        updated = self.client.request("/api/jobs/"+first+"/results")["posts"]
+        post = next(p for p in updated if p["snapshot_id"]==snapshot)
+        self.assertEqual(post["breakdown"],grade)
+        with db() as d:
+            row = d.one("SELECT payload,score_value,method FROM observations WHERE id=?",(snapshot,))
+            self.assertEqual(json.loads(row["payload"])["original_breakdown"],old)
+            self.assertEqual((row["score_value"],row["method"]),(grade["score"],grade["method"]))
+
     def reference(self,url):
         return self.client.request("/api/ideas","POST",{"type":"Reference","reference":{"url":url}})
 
@@ -144,18 +198,16 @@ class ActorModels(unittest.TestCase):
                 if expected=="Complete": self.assertIsNone(lookup["breakdown"]["score"])
                 else: self.assertIsNone(lookup["breakdown"])
 
-    def test_sample_reference_works_without_host_key_or_apify(self):
-        with patch.dict(os.environ,{"APIFY_TOKEN":""}),patch.object(providers,"remote") as remote:
-            _,posts=self.client.run(limit=1)
-            idea=self.client.request("/api/ideas/from-post","POST",{"snapshot_id":posts[0]["snapshot_id"]},expected=201)
-            path="/api/ideas/"+idea["id"]+"/reference-"
-            q=self.client.request(path+"quote","POST",{})
-            self.assertEqual((q["source"],q["ready"]),("demo",True))
-            self.client.request(path+"score","POST",{"request_id":uid()},expected=202)
-            while jobs.tick(): pass
-            result=self.client.request(path+"score")["lookup"]
-            self.assertEqual((result["mode"],result["breakdown"]["model"]),("demo",IG_REFERENCE))
-            self.assertEqual(result["breakdown"]["states"]["shares"],"not_reported")
+    def test_archived_sample_reference_requires_a_real_post_before_a_live_lookup(self):
+        idea=self.reference("https://www.instagram.com/p/demo0123456789abcd/")
+        base="/api/ideas/"+idea["id"]
+        with patch.object(providers,"remote") as remote:
+            self.client.request(base+"/reference-quote","POST",{},expected=400)
+            self.client.request(base+"/reference-score","POST",{"request_id":uid()},expected=400)
+            self.client.request(base,"PUT",{"reference":{"url":"https://www.instagram.com/p/Real123/"}})
+            self.client.request(base+"/reference-quote","POST",{"mode":"demo"},expected=400)
+            self.assertTrue(self.client.request(base+"/reference-quote","POST",{})["ready"])
+            self.assertEqual(self.client.request("/api/jobs?kind=reference")["jobs"],[])
             remote.assert_not_called()
 
     def test_all_actor_equations_and_supported_inputs(self):
@@ -166,6 +218,10 @@ class ActorModels(unittest.TestCase):
                 grade=score(dict(zip(fields,values)),platform,model=model)
                 scenarios.add(row["scenario"])
                 self.assertEqual(row["equation"],grade["formula"])
+                if model == TIKTOK:
+                    with_peers = score(dict(zip(fields,values)),platform,model=model,baseline=(5,100))
+                    self.assertEqual((row["creator_history_method"],row["creator_history_equation"]),
+                                     (with_peers["method"],with_peers["formula"]))
                 self.assertTrue(all(grade["states"][k]=="not_applicable" for k in set(FIELDS)-set(fields)))
                 self.assertTrue(grade["score"] is None or math.isfinite(grade["score"]) and 0<=grade["score"]<=100)
             self.assertEqual(len(scenarios),3**len(fields))

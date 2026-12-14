@@ -9,11 +9,11 @@ python -m pip install -r requirements.txt
 python run.py
 ```
 
-Open [http://127.0.0.1:8800](http://127.0.0.1:8800) in your browser. On Windows, activate with `.venv\\Scripts\\activate` before running the Python commands. After setup, press Command+Shift+B on macOS or Ctrl+Shift+B on Windows and Linux to start the **Run Launchpad** task in VS Code. If Launchpad already occupies port 8800, press Control+C in its terminal before restarting. Choose a different port only if another application owns 8800. The Python server handles workspace sessions, data, credits and background jobs. The sample scrape uses local data. A hosted deployment needs a running Python backend.
+Open [http://127.0.0.1:8800](http://127.0.0.1:8800) in your browser. On Windows, activate with `.venv\\Scripts\\activate` before running the Python commands. After setup, press Command+Shift+B on macOS or Ctrl+Shift+B on Windows and Linux to start the **Run Launchpad** task in VS Code. If Launchpad already occupies port 8800, press Control+C in its terminal before restarting. Choose a different port only if another application owns 8800. The Python server handles workspace sessions, data, credits and background jobs. A hosted deployment needs a running Python backend.
 
 ### Where to put the Apify key
 
-Only the person running the Python server sets up a key for live scrapes. During testing, visitors get unlimited test credits. **Try sample scrape** works immediately without a key or an account.
+The person running the Python server sets up the Apify key once. Visitors use their browser workspace and receive unlimited test credits.
 
 1. Open the project folder in VS Code. Look for `run.py`, `manage.py` and [the blank .env.example template](.env.example) at the top level.
 2. In the VS Code terminal, run `python3 manage.py init-env`. This creates **.env** beside **run.py** with owner-only access on macOS and Linux. Running the command again preserves existing values.
@@ -25,38 +25,38 @@ APIFY_TOKEN=
 APIFY_BACKUP_TOKENS=
 ```
 
-5. Run `python3 manage.py check-env` to see the number of configured keys. Start the app with `python3 run.py`. In **Content Scraper**, select **Live Apify**, enter a creator, review the credit estimate beside **Start collection**, then select **Start collection**. Launchpad charges 0 credits during testing. The host covers Apify usage.
+5. Run `python3 manage.py check-env` to see the number of configured keys. Start the app with `python3 run.py`. In **Content Scraper**, choose Instagram or TikTok, enter a creator, review the credit estimate beside **Start collection**, then select **Start collection**. Launchpad charges 0 credits during testing. The host covers Apify usage.
 
 Git tracks only the blank template. The local **.env contains plaintext secrets**. Keep the file on the host and outside Git commits and shared ZIPs. If you create the file manually on macOS or Linux, run `chmod 600 .env`. On a hosting service, set `APIFY_TOKEN` and optionally `APIFY_BACKUP_TOKENS` in the backend's secret settings for both the web process and worker. Environment variables take priority over the corresponding file settings. Finish active jobs before retiring a token they use.
 
 ### Requirements
 
-- Local scraper, planner, analytics and practice mode: Python 3.10 or later. The default local database is SQLite.
+- Local scraper, planner and analytics: Python 3.10 or later. The default local database is SQLite.
 - Install the packages in `requirements.txt` before starting the app. Legacy encrypted credentials use Python’s `cryptography` package or Node.js 18+.
 - Video: FFmpeg and FFprobe with H.264 and AAC support. Text overlays also use Pillow and a supported system font.
 - Forecast training: scikit-learn, plus eligible measurements from actual published posts.
 
 ### First collection
 
-1. Open **Content Scraper** and click **Try sample scrape**. Launchpad opens a private browser workspace and shows 10 labeled sample posts for **0 credits**. No signup, API key or internet connection is required for this scrape.
-2. To try your own setup, keep **Demo fixtures** selected and enter usernames separated by commas or new lines. Choose the platform, media types, date window and post limit. The demo generates local fixtures for those labels.
+1. Open **Content Scraper**, choose Instagram or TikTok and enter creator usernames separated by commas or new lines. You can also select a saved creator group.
+2. Choose the media types, date window and posts per creator. Review the credit estimate beside **Start collection**, then select the button and confirm to start the Apify run.
 3. Open **Post details** to inspect the score, equation, source, coverage and unavailable metrics. Use the result filters, select rows and export a CSV.
 4. Choose **Plan Content From This Post**. The source link and caption seed the reference link and concept. The saved score stays attached. Each plan starts with **Overall idea**, **Caption**, **Status** and **Finished link**. Reference plans include a link and three optional concept boxes beside the new idea. Choose **Add field** or **Add reference field** to create a text box with your own name. Rename or remove a field as needed. Any reference, including an unfinished link, saves as entered. HTTP and HTTPS links from any site open from Plan details.
 5. In **Account Analytics**, add an account. In the organizer, choose **Log Published Post**. Enter the real publication URL and observation time. Saving links the publication to the idea and marks the plan complete. Add later measurements through **Details** to see a post develop over time.
 
 ### Score a reference
 
-In **Content Organizer**, open a reference idea, enter a public Instagram post or Reel link, then expand **Reference video score**. Select **Calculate reference score** to see the cost, then **Run reference score**. The result stays with that link when you reopen the idea. To try this without a key, use **Try sample scrape** on Instagram and choose **Plan Content From This Post**. The calculator labels the result as demo data.
+In **Content Organizer**, open a reference idea, enter a public Instagram post or Reel link, then expand **Reference video score**. Select **Calculate reference score** to see the cost, then **Run reference score**. The result stays with that link when you reopen the idea. The lookup uses the server’s Apify key.
 
 ### Live scraping during testing
 
-Testing is the default for local and Docker runs. Every workspace has unlimited test credits. The estimate beside **Start collection** updates with the creator list, platform, date filter and post limit. Demo runs cost zero credits. New live test collections send no dollar cap to Apify. The host pays provider usage. Launchpad validates and deduplicates usernames and queues each creator separately.
+Testing is the default for local and Docker runs. Every workspace has unlimited test credits. The estimate beside **Start collection** updates with the creator list, platform, date filter and post limit. New live test collections send no dollar cap to Apify. The host pays provider usage. Launchpad validates and deduplicates usernames and queues each creator separately.
 
 Estimates use 1,000 test credits per dollar at twice the estimated provider cost, rounded up once per collection. One Instagram profile including About account estimates 20 credits. One dated TikTok profile with ten results and video downloads estimates 128 credits. Apify reports actual usage after the run. [Instagram event rates](https://apify.com/apify/instagram-profile-scraper/pricing) · [TikTok event rates](https://apify.com/clockworks/tiktok-scraper/pricing)
 
 **Creator Groups → Scraped competitors** lists account profiles, including followers, following and the reported join date. Each result links to available post, audio and thumbnail downloads. Multiple carousel slides download together as a ZIP. Expired provider media may require a fresh scrape.
 
-**Account Analytics → Add account** supports manual, live and sample profile data. Refresh a tracked profile to add a follower observation. Each logged post measurement accepts a profile visit count.
+**Account Analytics → Add account** offers manual entry and live profile lookups. Refresh a tracked profile with Apify to add a follower observation. Each logged post measurement accepts a profile visit count.
 
 ### Optional existing prepaid mode
 
@@ -74,6 +74,8 @@ Existing content plans retain their text and reference scores. Filled boxes from
 
 ### Missing metrics and formulas
 
+TikTok scores compare views with the median of at least five other posts from the same creator, format and age range. Open **Post details** to see the usual views, how many posts qualified and the engagement calculation. With too few comparisons, posts with views and visible interactions receive an engagement-only score. Reopen a saved TikTok scrape to see the updated scores.
+
 Every score shows the exact equation, observed values, availability labels, score family and version. True zeros count. Hidden likes, disabled comments, unsupported fields and unavailable data retain distinct labels. TikTok's standard actor play count supplies the view signal once. The Instagram profile catalog covers 27 patterns, the TikTok research catalog covers 2,187, and the Instagram reference catalog covers 19,683. The two manual-entry catalogs each cover 19,683. Download the CSVs from **Settings**, or open the copies under `formulas/` in the ZIP.
 
 [Scoring rules and worked examples](SCORING.md)
@@ -83,9 +85,15 @@ Every score shows the exact equation, observed values, availability labels, scor
 - **Creator Groups** supports creating, editing, combining and reusing named lists.
 - **Scrape History** stores settings, status, counts, warnings and known cost. Reusing settings opens a reviewable run form.
 - **Settings** switches between light and dark mode. The left navigation becomes a stacked drawer on small screens.
-- **Video Editor** accepts rights-confirmed MP4, MOV and WebM uploads. Scrub the horizontal timeline, cut a range, split at the playhead, delete, drag clips, randomize framing, change volume or mute, place timed text, adjust framing and color, then save the project and queue exports. The first variation follows the exact edit. Later variations add a seeded zoom of up to 2.5%, 6% or 12%, a horizontal crop shift within the same fraction, and a brightness shift up to one-third of that fraction. Export 1 to 10 versions. Originals are separate from renders.
-- **Forecast lab** on Account Analytics evaluates a 24-hour view estimate once one platform has 60 eligible real posts. Enter measured views at ages 1–6 hours and 23–25 hours. The lab displays the sample count, chronological evaluation, active model, workspace forecasts and historical error. Fixture scrape records do not enter training.
-- **YouTube** retains the supplied simulated connect flow and sample dashboard. **Script Analyzer** retains the supplied text-length check and feedback.
+- **Video Editor** accepts MP4, MOV and WebM uploads. Scrub the horizontal timeline, cut a range, split at the playhead, delete, drag clips, randomize framing, change volume or mute, place timed text, adjust framing and color, then save the project and queue exports. The first variation follows the exact edit. Later variations add a seeded zoom of up to 2.5%, 6% or 12%, a horizontal crop shift within the same fraction, and a brightness shift up to one-third of that fraction. Export 1 to 10 versions. Originals are separate from renders.
+- **Forecast lab** on Account Analytics evaluates a 24-hour view estimate once one platform has 60 eligible real posts. Enter measured views at ages 1–6 hours and 23–25 hours. The lab displays the sample count, chronological evaluation, active model, workspace forecasts and historical error.
+- **YouTube** shows channel analytics after Google sign-in. **Script Analyzer** reviews scripts locally and supports Gemini when configured.
+
+### Connect your YouTube channel locally
+
+Enable YouTube Data API v3 and YouTube Analytics API in your Google Cloud project. Set up the OAuth consent screen and create a Web application OAuth client. If the app is in testing, add your Google account as a test user. Register the exact callback for your Launchpad address, usually `http://127.0.0.1:8800/auth/callback`.
+
+Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to the private `.env` beside `run.py`, one `NAME=value` per line. Restart Launchpad, open YouTube, and select the connect button. Script Analyzer works locally without Google sign-in.
 
 ### PostgreSQL via Docker Compose
 

@@ -15,6 +15,7 @@ from launchpad.app import application
 from launchpad.db import data_dir, db, initialize
 from launchpad.jobs import tick
 from launchpad.security import add_key, vault
+from tests.apify_fixtures import fixtures, mock_apify
 
 
 class Client:
@@ -61,15 +62,17 @@ class Client:
         return self.request("/api/auth/signup","POST",{"email":email,"password":"local fixture password 28"},expected=201)
 
     def run(self, **overrides):
-        body = {"platform":"Instagram","handles":["@example","example"],"days":30,"limit":4,"mode":"demo", **overrides}
-        if body["mode"]=="live":
-            q=self.request("/api/credits/quote","POST",body)
-            body.update(funding=q["source"],price_version=q["version"],max_credits=q["max_credits"],request_id=os.urandom(16).hex())
+        body = {"platform":"Instagram","handles":["@example","example"],"days":30,"limit":4, **overrides}
+        q=self.request("/api/credits/quote","POST",body)
+        body.update(funding=q["source"],price_version=q["version"],max_credits=q["max_credits"],request_id=os.urandom(16).hex())
         item = self.request("/api/jobs","POST",body,expected=202)["id"]
-        for _ in range(70):
-            if not tick(): break
+        while tick(): pass
         j = self.request("/api/jobs/"+item)
         return j, self.request("/api/jobs/"+item+"/results")["posts"]
+
+    def fixture_run(self, **overrides):
+        with mock_apify():
+            return self.run(**overrides)
 
 
 class Workflows(unittest.TestCase):
@@ -88,19 +91,19 @@ class Workflows(unittest.TestCase):
         group = c.request("/api/groups","POST",{"name":"Studio","platform":"Instagram","handles":"@example, @creator example"})
         self.assertEqual(c.request("/api/groups")["groups"][0]["handles"],["creator","example"])
         c.request("/api/groups/"+group["id"],"PUT",{"name":"Updated","platform":"Instagram","handles":["example"]})
-        job, posts = c.run(handles="example,creator",media=["Reel","Image"],limit=4)
+        job, posts = c.fixture_run(handles="example,creator",media=["Reel","Image"],limit=4)
         self.assertEqual(job["status"],"Complete")
-        self.assertTrue(posts and all(p["mode"]=="demo" and p["media"] in ("Image","Reel") for p in posts))
+        self.assertTrue(posts and all(p["mode"]=="live" and p["media"] in ("Image","Reel") for p in posts))
         self.assertTrue(all(sum(p["handle"]==h for p in posts)<=4 for h in ("example","creator")))
         chosen = next(p for p in posts if p["breakdown"]["states"]["likes"]=="hidden")
         self.assertIsNone(chosen["breakdown"]["metrics"]["likes"])
-        again, repeated = c.run(handles=["example","creator"],media=["Reel","Image"])
+        again, repeated = c.fixture_run(handles=["example","creator"],media=["Reel","Image"])
         self.assertNotEqual(again["id"],job["id"])
         self.assertEqual({p["id"] for p in posts},{p["id"] for p in repeated})
         self.assertTrue({p["snapshot_id"] for p in posts}.isdisjoint({p["snapshot_id"] for p in repeated}))
         idea = c.request("/api/ideas/from-post","POST",{"snapshot_id":chosen["snapshot_id"]},expected=201)
         self.assertEqual(idea["reference"]["url"],chosen["url"])
-        self.assertEqual(idea["source_mode"],"demo")
+        self.assertEqual(idea["source_mode"],"live")
         self.assertEqual(idea["breakdown"],chosen["breakdown"])
         changed = dict(idea, status="Complete", overall="Try a shorter opening.", metrics=idea["breakdown"]["metrics"], reasons=idea["breakdown"]["states"])
         newer = c.request("/api/ideas/"+idea["id"],"PUT",changed)
@@ -127,13 +130,13 @@ class Workflows(unittest.TestCase):
 
     def test_tiktok_date_selection_and_duplicates(self):
         self.client.guest()
-        _,rows=self.client.run(platform="TikTok",media=["Slideshow"],limit=8)
+        _,rows=self.client.fixture_run(platform="TikTok",media=["Slideshow"],limit=8)
         self.assertTrue(rows)
         for p in rows:
             self.assertEqual(p["media"],"Slideshow")
             self.assertEqual(p["breakdown"]["states"]["plays"],"not_applicable")
             self.assertIsNone(p["breakdown"]["play_adjustment"])
-        _,none=self.client.run(start="2000-01-01",end="2000-01-02")
+        _,none=self.client.fixture_run(start="2000-01-01",end="2000-01-02")
         self.assertFalse(none)
         self.client.request("/api/jobs","POST",{"platform":"Instagram","handles":["bad/handle"],"limit":1},expected=400)
 
@@ -203,7 +206,7 @@ class Workflows(unittest.TestCase):
                 return {"data":{"id":"remote-fixture","defaultDatasetId":"dataset-fixture"}}
             self.assertEqual(key,tokens[1])
             if path.startswith("actor-runs/"): return {"data":{"status":"SUCCEEDED","usageTotalUsd":0.0026,"defaultDatasetId":"dataset-fixture"}}
-            return [{"username":"example","followersCount":200,"latestPosts":list(providers.fixtures("Instagram","example",time.time()-2,1))}]
+            return [{"username":"example","followersCount":200,"latestPosts":list(fixtures("Instagram","example",time.time()-2,1))}]
         with patch.object(providers,"remote",side_effect=fake):
             j,rows=c.run(mode="live")
         self.assertEqual((j["status"],j["cost"],len(rows),j["credit_charged"]),("Complete",.0026,1,0))
@@ -215,7 +218,7 @@ class Workflows(unittest.TestCase):
             self.assertEqual(j["status"],"Failed")
 
     def test_cross_workspace_records_and_drafts(self):
-        c=self.client; c.guest(); j,posts=c.run(limit=1)
+        c=self.client; c.guest(); j,posts=c.fixture_run(limit=1)
         i=c.request("/api/ideas","POST",{"type":"Original","platform":"TikTok","title":""})
         other=Client(); other.guest()
         other.request("/api/jobs/"+j["id"]+"/results",expected=404)
@@ -227,7 +230,7 @@ class Workflows(unittest.TestCase):
     def test_history_pagination_and_real_history_gate(self):
         c=self.client;c.guest()
         for label in ("First run","Second run","Third run"):
-            c.run(name=label,limit=1)
+            c.fixture_run(name=label,limit=1)
         one=c.request("/api/jobs?limit=1");self.assertEqual(one["next_offset"],1)
         two=c.request("/api/jobs?limit=1&offset=1");self.assertNotEqual(one["jobs"][0]["id"],two["jobs"][0]["id"])
         pick=c.request("/api/jobs?limit=1&q=First")
@@ -257,7 +260,7 @@ class Workflows(unittest.TestCase):
         original=self.directory/"sample.mp4"
         subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i","color=c=blue:s=80x80:r=12","-t","1","-c:v","libx264","-pix_fmt","yuv420p",str(original)],check=True)
         raw=original.read_bytes()
-        asset=c.request("/api/assets","POST",raw=raw,headers={"HTTP_X_EDIT_RIGHTS":"yes"},expected=201)
+        asset=c.request("/api/assets","POST",raw=raw,expected=201)
         t=c.request("/api/timelines","POST",{"clips":[{"asset":asset["id"],"start":0,"end":.75}],"resolution":480,
                     "aspect":"1:1","variations":2,"overlays":[{"text":"Test edit","start":0,"end":.5}]})
         job=c.request("/api/timelines/"+t["id"]+"/render","POST",expected=202)

@@ -15,7 +15,7 @@ class BrowserFlow(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             env=dict(os.environ,LAUNCHPAD_REQUIRE_CREDITS="0",APIFY_TOKEN="",APIFY_BACKUP_TOKENS="",LAUNCHPAD_DATA=str(Path(temp)/"data"),LAUNCHPAD_KEY_DIR=str(Path(temp)/"keys"),
                      LAUNCHPAD_ENV_FILE=str(Path(temp)/"absent"),DATABASE_URL="",LAUNCHPAD_ORIGIN="",LAUNCHPAD_MASTER_KEY="",LAUNCHPAD_MASTER_KEY_FILE="")
-            server=subprocess.Popen([sys.executable,"run.py","--port","0"],cwd=root,env=env,stdout=subprocess.PIPE,text=True)
+            server=subprocess.Popen([sys.executable,"-m","tests.apify_fixtures","--port","0"],cwd=root,env=env,stdout=subprocess.PIPE,text=True)
             try:
                 url=server.stdout.readline().strip().split()[-1]
                 with sync_playwright() as playwright:
@@ -23,12 +23,14 @@ class BrowserFlow(unittest.TestCase):
                     try:
                         page=browser.new_page(viewport={"width":1300,"height":900}); errors=[]
                         page.on("pageerror",lambda err: errors.append(str(err))); page.goto(url)
-                        page.get_by_label("Data source").select_option("live")
+                        expect(page.get_by_label("Data source")).to_have_count(0)
+                        expect(page.get_by_role("button",name="Try sample scrape")).to_have_count(0)
+                        page.on("dialog",lambda dlg: dlg.accept())
                         expect(page.get_by_text("Unlimited credits",exact=True)).to_be_visible()
                         page.get_by_label("Creator usernames").fill(", ".join(f"tester{i}" for i in range(25)))
                         expect(page.locator("#start-credit-estimate")).to_have_text("480 estimated credits")
+                        expect(page.locator("#estimate")).not_to_contain_text("Estimated Apify usage")
                         expect(page.get_by_label("Live payment source")).to_have_count(0)
-                        page.get_by_label("Data source").select_option("demo")
                         page.get_by_label("Creator usernames").fill("sample.creator, sample.two")
                         page.get_by_label("Posts per creator").fill("2")
                         page.get_by_role("button",name="Start collection").click()
@@ -46,8 +48,8 @@ class BrowserFlow(unittest.TestCase):
                         a=dlg.locator(".reference-fields").bounding_box(); b=dlg.locator(".plan-fields").bounding_box()
                         self.assertLess(a["x"],b["x"]); self.assertLess(abs(a["y"]-b["y"]),20)
                         dlg.get_by_role("textbox", name="Reference link", exact=True).fill("link to add tomorrow")
-                        dlg.get_by_role("textbox", name="Reference concept 2", exact=True).fill("Second concept")
-                        dlg.get_by_role("textbox", name="Reference concept 3", exact=True).fill("Third concept")
+                        dlg.get_by_role("textbox", name="Reference concept", exact=True).fill("Reference concept notes")
+                        expect(dlg.locator(".reference-fields").get_by_label("Caption",exact=True)).to_be_visible()
                         dlg.get_by_role("textbox", name="Overall idea", exact=True).fill("My reference plan")
                         dlg.get_by_role("button",name="Add reference field").click()
                         dlg.get_by_label("Field name",exact=True).fill("Shot notes")
@@ -57,7 +59,7 @@ class BrowserFlow(unittest.TestCase):
                         page.get_by_role("link",name="Account Analytics",exact=True).click()
                         page.get_by_role("button",name="Add account",exact=True).click()
                         dlg.get_by_label("Creator handle").fill("my.workspace")
-                        dlg.get_by_label("Account data").select_option("demo")
+                        dlg.get_by_label("Account data").select_option("live")
                         dlg.get_by_role("button",name="Save account").click()
                         expect(page.get_by_role("heading",name="@my.workspace")).to_be_visible()
                         page.get_by_role("link",name="Content Organizer",exact=True).click()
@@ -87,8 +89,8 @@ class BrowserFlow(unittest.TestCase):
                         page.get_by_role("button",name="Analyze Script").click()
                         expect(page.get_by_role("heading", name="Hook Rewrites")).to_be_visible()
                         page.get_by_role("link",name="Video Editor",exact=True).click()
-                        page.locator("#upload-video").set_input_files(str(root/"demo-media/sample.mp4"))
-                        page.get_by_label("I own this video",exact=False).check()
+                        page.locator("#upload-video").set_input_files(str(root/"tests/media/sample.mp4"))
+                        expect(page.locator('#editor input[name="rights"]')).to_have_count(0)
                         with page.expect_response(lambda r: "/api/" in r.url and r.request.method == "POST") as resp_info:
                             page.get_by_role("button",name="Upload original").click()
                         resp = resp_info.value
@@ -116,6 +118,18 @@ class BrowserFlow(unittest.TestCase):
                         expect(page.locator(".timeline-clip")).to_have_count(2)
                         page.get_by_role("button",name="Randomize framing").click()
                         self.assertGreater(float(page.locator('[name="v-zoom"]').input_value()),1)
+                        seek.fill("0")
+                        page.get_by_role("button",name="Add text",exact=True).click()
+                        dlg.get_by_label("Overlay, hook or ending text").fill("First line\nSecond line")
+                        dlg.get_by_role("combobox",name="Style",exact=True).select_option("Snapchat")
+                        dlg.get_by_label("Horizontal",exact=False).fill("0.35")
+                        dlg.get_by_role("button",name="Save overlay").click()
+                        frame=page.locator("#player-wrap").bounding_box()
+                        strip=page.locator("#live-text .preview-text")
+                        expect(strip).to_be_visible()
+                        band=strip.bounding_box()
+                        self.assertAlmostEqual(band["x"],frame["x"],delta=0.5)
+                        self.assertAlmostEqual(band["width"],frame["width"],delta=0.5)
                         page.get_by_role("textbox", name="Project name").fill("Edited sample")
                         page.get_by_role("button",name="Save project").click()
                         expect(page.get_by_text("Edited sample",exact=True)).to_be_visible()

@@ -30,7 +30,7 @@ function cards(){
     const content=detail("Overall idea",esc(i.overall))+detail("Caption",esc(i.caption))+
       detail("Finished link",planLink(i.finished_url,"Open finished link"))+
       detail("Reference link",sampleLink?esc(ref.url):planLink(ref.url,"Open reference"))+
-      detail("Reference concept",esc(ref.concept))+detail("Reference concept 2",esc(ref.concept_2))+detail("Reference concept 3",esc(ref.concept_3))+notes;
+      detail("Reference caption",esc(ref.concept))+detail("Reference concept",esc(ref.concept_2))+detail("Reference concept 3",esc(ref.concept_3))+notes;
     return `<article class="panel"><div class="badges">${i.platform?badge(i.platform):""}${badge(i.type)}${badge(i.status,true)}</div>
       <h3 class="section-gap">${esc(ideaName(i).slice(0,100))}</h3><p class="meta">Edited ${date(i.updated)}</p>
       ${content?"<details><summary>Plan details</summary>"+content+"</details>":""}
@@ -110,7 +110,7 @@ async function showReference(id,version){
   out.innerHTML=busy?`<p role="status">${esc(lookup.status)} · Checking the Instagram post…</p>`:
     (lookup.breakdown?breakdown(lookup.breakdown):"")+
     (lookup.note?`<p class="hint">${esc(lookup.note)}</p>`:"")+
-    `<p class="meta">${lookup.mode==="demo"?"Demo fixture":"Live Apify"} · ${esc(lookup.status)} · ${date(lookup.finished||lookup.created)}</p>`;
+    `<p class="meta">${lookup.mode==="live"?"Live Apify":"Archived sample"} · ${esc(lookup.status)} · ${date(lookup.finished||lookup.created)}</p>`;
   if(busy)referenceTimer=setTimeout(()=>showReference(id,version).catch(fault),1200);
 }
 on("score-reference",async()=>{
@@ -128,8 +128,7 @@ on("score-reference",async()=>{
   clearTimeout(referenceTimer);
   if(!reviewedReference)reviewedReference={request_id:crypto.randomUUID(),reference_url:url};
   Object.assign(reviewedReference,{price_version:q.version,max_credits:q.max_credits,funding:q.source});
-  const price=q.source==="demo"?"Demo fixture · 0 credits · No Apify charge":
-    `${q.estimated_credits} estimated credits · ${q.unlimited?"Unlimited test balance":"Maximum reservation "+q.max_credits+" credits"}`;
+  const price=`${q.estimated_credits} estimated credits · ${q.unlimited?"Unlimited test balance":"Maximum reservation "+q.max_credits+" credits"}`;
   $("#reference-result").innerHTML=`<p>${price}</p>`+
     button("Run reference score","run-reference","","primary");
 });
@@ -148,9 +147,9 @@ function openIdea(i){
   const ref=i.reference||{};
   const reference=i.type==="Reference"?`<fieldset class="reference-fields tools"><legend>Reference idea</legend>
       ${field("Reference link","ref_url",ref.url||"","text",'inputmode="url" maxlength="12000"')}
-      ${area("Reference concept","ref_concept",ref.concept||"",2)}
-      ${area("Reference concept 2","ref_concept_2",ref.concept_2||"",2)}
-      ${area("Reference concept 3","ref_concept_3",ref.concept_3||"",2)}${additional("reference")}
+      ${area("Caption","ref_concept",ref.concept||"",2)}
+      ${area("Reference concept","ref_concept_2",ref.concept_2||"",2)}
+      ${ref.concept_3?area("Reference concept 3","ref_concept_3",ref.concept_3,2):""}${additional("reference")}
       <details><summary>Reference video score</summary><div class="tools section-gap">
       <p class="hint">Score a public Instagram post or Reel. Any reference link still saves with your idea.</p>
       <div>${button("Calculate reference score","score-reference")}</div><div id="reference-result" aria-live="polite"></div>

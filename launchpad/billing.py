@@ -57,13 +57,12 @@ def price(cfg, metered=False):
 
 
 def quote(d, ws, cfg):
+    demand(cfg["mode"] == "live", "Only live Apify collections are available.")
     access = availability(d, ws)
-    paid = cfg["mode"] == "live" and access["credits_required"]
+    paid = access["credits_required"]
     result = price(cfg, paid)
     available, needed, reason, status = None, 0, "", 400
-    if cfg["mode"] == "demo":
-        source = "demo"
-    elif not paid:
+    if not paid:
         source = "testing"
     else:
         source = cfg.get("funding", "auto")
@@ -71,12 +70,12 @@ def quote(d, ws, cfg):
             source = "workspace" if access["workspace_balance"] or not access["shared_balance"] else "shared"
         available = access[source + "_balance"]
         needed = credits(result["cap_micros"])
-    if cfg["mode"] == "live" and not access["host_key"]:
-        reason = "Set the host Apify key to use live data, or choose demo data."
+    if not access["host_key"]:
+        reason = "Live scraping needs an Apify key. Set APIFY_TOKEN in the server's .env file."
     elif paid and available < needed:
         reason, status = f"This balance has {available} credits. The run needs up to {needed}.", 402
     return dict(result, source=source, max_credits=needed, available=available,
-                estimated_credits=0 if source == "demo" else result["live_credits"],
+                estimated_credits=result["live_credits"],
                 unlimited=access["unlimited"], ready=not reason, reason=reason, blocked_status=status)
 
 
@@ -93,7 +92,7 @@ def grant(d, ws, amount):
 
 def reserve(d, job, ws, q):
     amount = q["max_credits"]
-    if q["source"] in ("demo", "testing"):
+    if q["source"] == "testing":
         d.run("UPDATE jobs SET credit_status='free',credit_charged=0 WHERE id=?", (job,))
         return
     payer = HOST_SPACE if q["source"] == "shared" else ws

@@ -30,7 +30,7 @@ All browser calls use the same origin. The server derives workspace identity fro
 | analytics | GET | Owned accounts, dated growth series, published posts and measurement histories |
 | learning | POST | Request status, train, activate a version or predict for an eligible post |
 | studio | GET | List assets, timelines and render jobs |
-| assets | POST | Upload bounded raw video bytes with a filename and rights confirmation headers |
+| assets | POST | Upload raw video bytes up to 100 MB. The optional X-Filename header supplies the original name. |
 | assets/{id}, assets/{id}/thumbnail | GET | Authorized originals and thumbnails. Video reads support byte ranges |
 | timelines, timelines/{id} | POST / PUT | Save a non-destructive edit |
 | timelines/{id}/render | POST | Render a saved timeline asynchronously |
@@ -39,7 +39,7 @@ All browser calls use the same origin. The server derives workspace identity fro
 
 ## Scrape pricing
 
-Send the scrape configuration to `POST /api/credits/quote`. The response includes `estimated_credits`, `estimate_micros`, `unlimited`, `source`, `version` and `ready`. Demo estimates are zero. Live testing returns an unlimited balance, zero reservation and no provider dollar cap. A live run requires a host key and a stable `request_id` for retries. Scraped results include post snapshots, available same-origin downloads and a profile summary per creator.
+Send the scrape configuration to `POST /api/credits/quote`. The response includes `estimated_credits`, `estimate_micros`, `unlimited`, `source`, `version` and `ready`. New collections use live Apify. Omitting the mode selects live. The API rejects retired demo requests before queuing work. Testing returns an unlimited balance, zero reservation and no provider dollar cap. A live run requires a host key and a stable `request_id` for retries. Scraped results include post snapshots, available same-origin downloads and a profile summary per creator.
 
 With `LAUNCHPAD_REQUIRE_CREDITS=1`, set `funding` to the quoted `workspace` or `shared` source and include `max_credits` and `price_version` from the quote. The selected balance must cover the maximum. The server reserves funds atomically and rejects stale quotes. A client-supplied `testing` source never changes the server's billing mode.
 

@@ -49,9 +49,9 @@ function editorBody(){
   <div class="grid3">${num("Brightness","v-brightness",edit.brightness,-.3,.3,.01)}${num("Contrast","v-contrast",edit.contrast,.5,1.5,.01)}${num("Saturation","v-saturation",edit.saturation,0,2,.01)}</div>
   <div class="grid2"><label class="field">Export variations <output id="var-count">${edit.variations}</output><input type="range" name="v-variations" min="1" max="10" value="${edit.variations}"></label>${select("Variation intensity","v-intensity",["Low","Medium","High"],edit.intensity)}</div>
   <p class="hint">The first export follows your edit. Additional versions vary zoom, horizontal crop and brightness using a saved seed.</p>
-  ${field("Attribution / rights credit","v-attribution",edit.attribution)}${checked("Strip optional private metadata","v-remove_private",edit.remove_private)}
+  ${checked("Strip optional private metadata","v-remove_private",edit.remove_private)}
   <div class="actions">${button("Save project","save-video")}${button("Queue export","render-video","","primary")}</div></div>`)}</div>
-  <div class="studio-library stack">${panel("Source videos",`<div class="tools"><label class="field">Video file<input type="file" id="upload-video" accept="video/mp4,video/quicktime,video/webm"></label>${checked("I own this video or have permission to edit and distribute it.","rights")}${button("Upload original","upload-video")}<p class="hint">MP4, MOV or WebM. Up to 100 MB and 15 minutes.</p></div>
+  <div class="studio-library stack">${panel("Source videos",`<div class="tools"><label class="field">Video file<input type="file" id="upload-video" accept="video/mp4,video/quicktime,video/webm"></label>${button("Upload original","upload-video")}<p class="hint">MP4, MOV or WebM. Up to 100 MB and 15 minutes.</p></div>
   ${studio.assets.map(a=>`<div class="record"><strong>${esc(a.name)}</strong><p class="hint">${fmt(a.duration)}s</p>${button("Add clip","add-clip",a.id,"small")}</div>`).join("")}`)}
   ${panel("Saved projects",studio.projects.map(p=>`<div class="record"><strong>${esc(p.name)}</strong><p class="hint">${date(p.updated)}</p>${button("Open project","open-project",p.id,"small")}</div>`).join("")||empty("No saved projects"))}
   ${panel("Render queue",recentExports||empty("No renders queued"))}</div></div>`.replace(/^\+/gm,"");
@@ -62,7 +62,6 @@ function schedule(){clearTimeout(drawerTimer);if(!studio.jobs.some(j=>["Running"
  drawerTimer=setTimeout(async()=>{if(S.route!=="editor"||!S.user)return;try{studio=await api("studio");const player=$("#edit-preview");if(!player||player.paused)redraw();schedule()}catch(e){fault(e)}},2500)}
 function textSetting(input){
   if(input.name==="video-name")return "name";
-  if(input.name==="v-attribution")return "attribution";
 }
 document.addEventListener("input",e=>{
   const input=e.target,key=textSetting(input);
@@ -72,11 +71,29 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("focusout",e=>{if(textSetting(e.target))delete e.target.dataset.editing});
 document.addEventListener("change",e=>{if(!e.target.closest("#video-work")||textSetting(e.target))return;const n=e.target.name;
- if(!n?.startsWith("v-"))return;const k=n.slice(2);checkpoint();edit[k]=e.target.type==="checkbox"?e.target.checked:["aspect","intensity","attribution"].includes(k)?e.target.value:Number(e.target.value);
+ if(!n?.startsWith("v-"))return;const k=n.slice(2);checkpoint();edit[k]=e.target.type==="checkbox"?e.target.checked:["aspect","intensity"].includes(k)?e.target.value:Number(e.target.value);
  if(k==="variations")$("#var-count").textContent=edit.variations;if(k==="aspect"&&$("#player-wrap"))$("#player-wrap").style.aspectRatio=edit.aspect.replace(":","/");if($("#edit-preview"))stylePreview($("#edit-preview"))});
-on("upload-video",async()=>{const file=$("#upload-video").files[0];if(!file||!$('[name="rights"]').checked)throw Error("Choose a video and confirm editing rights.");if(file.size>100*1024**2)throw Error("Choose a file under 100 MB.");
- await ensureUser();const r=await fetch("/api/assets",{method:"POST",headers:{"X-Launchpad":"1","X-CSRF-Token":S.user.csrf,"X-Edit-Rights":"yes","X-Filename":encodeURIComponent(file.name),"Content-Type":file.type||"application/octet-stream"},body:file});
- const out=await r.json();if(!r.ok)throw Error(out.error);scope=S.user.csrf;studio=await api("studio");redraw();notify("Original uploaded.")});
+on("upload-video",async()=>{
+  const file=$("#upload-video").files[0];
+  if(!file)throw Error("Choose a video to upload.");
+  if(file.size>100*1024**2)throw Error("Choose a file under 100 MB.");
+  await ensureUser();
+  const response=await fetch("/api/assets",{
+    method:"POST",
+    headers:{
+      "X-Launchpad":"1",
+      "X-CSRF-Token":S.user.csrf,
+      "X-Filename":encodeURIComponent(file.name),
+      "Content-Type":file.type||"application/octet-stream"
+    },
+    body:file
+  });
+  if(!response.ok)throw Error((await response.json()).error);
+  scope=S.user.csrf;
+  studio=await api("studio");
+  redraw();
+  notify("Original uploaded.");
+});
 on("add-clip",id=>{
   if(edit.clips.length>=20)throw Error("This project supports up to 20 clips.");
   checkpoint();playhead=duration();selected=edit.clips.length;edit.clips.push({asset:id,start:0,end:ref(id).duration,volume:1});redraw();
@@ -189,13 +206,20 @@ function stylePreview(player){
   player.style.transform=`scale(${edit.zoom})`;
   player.style.filter=`brightness(${1+edit.brightness}) contrast(${edit.contrast}) saturate(${edit.saturation})`;
 }
+function previewOverlay(layer){
+  const position = `--text-x:${layer.x * 100}%;top:${layer.y * 100}%`;
+  const style = `${position};color:${layer.color};font-size:${layer.size / 720 * 100}cqw`;
+  const text = esc(layer.text);
+  const content = layer.style === "Snapchat" ? `<span>${text}</span>` : text;
+  return `<span class="preview-text" data-style="${esc(layer.style)}" style="${style}">${content}</span>`;
+}
 function paintTime(){
   const seek=$("#timeline-seek"),clock=$("#timeline-clock"),cursor=$("#timeline-cursor");
   if(seek)seek.value=playhead;
   if(clock)clock.textContent=fmt(playhead)+"s / "+fmt(duration())+"s";
   if(cursor)cursor.style.left=(duration()?100*playhead/duration():0)+"%";
   const live=$("#live-text");if(!live)return;
-  live.innerHTML=edit.overlays.filter(o=>playhead>=o.start&&playhead<o.end).map(o=>`<span class="preview-text" style="left:${o.x*100}%;top:${o.y*100}%;color:${o.color};font-size:${o.size/720*$("#player-wrap").clientWidth}px;background:${["Panel","Snapchat"].includes(o.style)?"#0009":"transparent"}">${esc(o.text)}</span>`).join("");
+  live.innerHTML=edit.overlays.filter(o=>playhead>=o.start&&playhead<o.end).map(previewOverlay).join("");
 }
 function selectAtPlayhead(){
   selected=clipIndex(playhead);

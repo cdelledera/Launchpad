@@ -13,6 +13,7 @@ from launchpad import jobs, post_media, providers
 from launchpad.db import initialize
 from launchpad.scoring import score, IG_PROFILE
 from launchpad.security import Problem
+from tests.apify_fixtures import MEDIA, fetch_media, mock_apify
 from tests.test_workflows import Client
 
 
@@ -35,24 +36,25 @@ class CreatorResearch(unittest.TestCase):
         self.assertTrue(q["ready"] and q["unlimited"])
         self.assertGreater(q["estimated_credits"],0)
         self.assertNotIn("cap_micros",q)
-        job, posts = self.client.run(platform="Instagram",handles=handles,media=["Image"],limit=1)
+        job, posts = self.client.fixture_run(platform="Instagram",handles=handles,start="2000-01-01",end="2000-01-02",limit=1)
         self.assertEqual((job["status"],len(posts)),("Complete",0))
         profiles=self.client.request("/api/competitors")["profiles"]
         self.assertEqual(len(profiles),32)
         self.assertEqual((profiles[0]["following"],profiles[0]["followers"],profiles[0]["joined"]),(240,5000,"March 2021"))
         self.assertTrue(all("caption" not in p and "latestPosts" not in p for p in profiles))
         self.assertEqual(len(self.client.request("/api/jobs/"+job["id"]+"/results")["profiles"]),32)
-        self.client.run(handles=handles[:1],limit=1)
+        self.client.fixture_run(handles=handles[:1],limit=1)
         self.assertEqual(len(self.client.request("/api/competitors")["profiles"]),32)
         other=Client();other.guest()
         self.assertEqual(other.request("/api/competitors")["profiles"],[])
 
     def test_post_downloads_and_workspace_boundary(self):
-        _,posts=self.client.run(limit=1)
+        _,posts=self.client.fixture_run(limit=1)
         p=posts[0]
         self.assertEqual((p["audio"],p["breakdown"]["score_max"]),("Original sound",10))
         for key,signature in (("post",b"ftyp"),("audio",b"ID3"),("thumbnail",bytes.fromhex("ffd8ff"))):
-            content=self.client.request(p["downloads"][key])
+            with patch.object(post_media, "fetch_file", side_effect=fetch_media):
+                content=self.client.request(p["downloads"][key])
             self.assertIn(signature,content[:20])
         visitor=Client();visitor.guest()
         visitor.request(p["downloads"]["audio"],expected=404)
@@ -60,9 +62,20 @@ class CreatorResearch(unittest.TestCase):
         self.assertEqual(post_media.media_url("https://127.0.0.1/local"),"")
         self.assertFalse(post_media.record_in_store("https://api.apify.com/v2/key-value-stores/other/records/file","mine"))
 
+    def test_archived_posts_do_not_offer_or_fetch_sample_media(self):
+        archived = {"mode":"demo", "snapshot_id":"old", "video_url":"https://cdninstagram.com/sample.mp4"}
+        result = post_media.present(dict(archived))
+        self.assertEqual((result["downloads"], result["thumbnail"]), ({}, ""))
+        with patch.object(post_media, "fetch_file") as fetch:
+            for kind in ("preview", "thumbnail", "post", "audio"):
+                with self.assertRaises(Problem) as error:
+                    post_media.download(json.dumps(archived), kind)
+                self.assertEqual(error.exception.status, 410)
+            fetch.assert_not_called()
+
     @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg required for media extraction")
     def test_expired_media_fallbacks_and_carousel_archive(self):
-        sample = Path(__file__).resolve().parents[1] / "demo-media"
+        sample = MEDIA
         post = {"mode":"live", "handle":"test", "external_id":"example", "media":"Reel",
                 "video_url":"https://v.tiktokcdn.com/video.mp4", "thumbnail":"https://v.tiktokcdn.com/expired.jpg",
                 "audio_url":"https://v.tiktokcdn.com/expired.mp3"}
@@ -102,11 +115,12 @@ class CreatorResearch(unittest.TestCase):
                 self.assertNotIn("shouldDownloadCovers", payload)
 
     def test_tracked_profile_and_logged_profile_visits(self):
-        data={"handle":"test.creator","platform":"TikTok","profile_mode":"demo"}
-        quote = self.client.request("/api/accounts/profile-quote", "POST", {**data, "mode":"demo"})
-        data["funding"] = quote["source"]
-        acct=self.client.request("/api/accounts","POST",data,expected=201)
-        while jobs.tick(): pass
+        data={"handle":"test.creator","platform":"TikTok","profile_mode":"live"}
+        with mock_apify():
+            quote = self.client.request("/api/accounts/profile-quote","POST",data)
+            data.update(funding=quote["source"],request_id="test-profile-request")
+            acct=self.client.request("/api/accounts","POST",data,expected=201)
+            while jobs.tick(): pass
         dashboard=self.client.request("/api/analytics")
         current=dashboard["accounts"][0]
         self.assertEqual(current["profile_status"],"Complete")

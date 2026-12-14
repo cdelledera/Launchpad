@@ -3,7 +3,7 @@ let profileTimer;
 let data={accounts:[],posts:[]},focusIdea=null,activePost=null,detailPage=0;
 const filters={account:"",from:"",to:"",metric:"followers",group:"",format:"",period:"day"};
 const palette=["#b64461","#5278ad","#488565","#b57a19","#8f65a6","#348896"];
-function followerHistory(a){const hasReal=a.history.some(o=>o.source!=="demo");return hasReal?a.history.filter(o=>o.source!=="demo"):a.history}
+function followerHistory(a){return a.history.filter(o=>o.source!=="demo")}
 const accountBy=id=>data.accounts.find(x=>x.id===id);
 function shown(time){return (!filters.from||time>=unix(filters.from+"T00:00"))&&(!filters.to||time<unix(filters.to+"T23:59:59")+1)}
 function summaryDelta(obs,cutoff){const last=obs.at(-1);if(!last)return null;const base=obs.filter(r=>r.observed<=last.observed-cutoff).at(-1);return base?last.follower_count-base.follower_count:null}
@@ -36,7 +36,7 @@ function content(){
      <div class="metric-row"><span>Current in range</span><strong>${fmt(last?.follower_count)}</strong></div>
      <p class="hint">Change ${fmt(growth)} · ${first?.follower_count&&growth!=null?fmt(growth/first.follower_count*100)+"%":"Percent unavailable"} · Following ${fmt(last?.following_count)}</p>
      <p class="hint">24-hour change ${fmt(summaryDelta(hist,86400))} · 7-day change ${fmt(summaryDelta(hist,7*86400))}</p>
-     ${a.profile?.mode?`<details><summary>Account details · ${esc(a.profile.mode)}</summary>${a.profile.full_name?`<p>${esc(a.profile.full_name)}</p>`:""}${profileFacts(a.profile)}</details>`:""}
+     ${a.profile?.mode==="live"?`<details><summary>Account details · ${esc(a.profile.mode)}</summary>${a.profile.full_name?`<p>${esc(a.profile.full_name)}</p>`:""}${profileFacts(a.profile)}</details>`:""}
      ${a.profile_status?`<p class="hint">Profile lookup: ${esc(a.profile_status)} ${esc(a.profile_note||"")}</p>`:""}
      <div class="actions">${button("Refresh profile","refresh-account",a.id,"small")}${button("Add follower count","add-followers",a.id,"small")}${button("Delete account","remove-account",a.id,"quiet small")}</div></article>`
   }).join("");
@@ -71,7 +71,7 @@ page("analytics",async()=>{data=S.user?await api("analytics"):{accounts:[],posts
     ${select("Publishing period","period",[["day","Day"],["month","Month"]],filters.period)}</div><div id="analytics-content">${content()}</div>`});
 document.addEventListener("input",e=>{if(e.target.closest("#analytics-filters")){filters[e.target.name]=e.target.value;detailPage=0;$("#analytics-content").innerHTML=content()}});
 on("next-analytics",()=>{detailPage++;$("#analytics-content").innerHTML=content()});on("prev-analytics",()=>{detailPage--;$("#analytics-content").innerHTML=content()});
-const lookupSources=[["manual","Enter manually"],["live","Scrape live profile"],["demo","Try a demo profile"]];
+const lookupSources=[["manual","Enter manually"],["live","Scrape live profile"]];
 on("add-account",async()=>{
   await ensureUser();
   dialog("Track an account",`<form id="account-form" class="tools">${select("Platform","platform",PLATFORMS,focusIdea?.platform)}${field("Creator handle","handle","","text","required")}${field("Account label (optional)","label")}${select("Account data","profile_mode",lookupSources,"manual")}${button("Save account","save-account","","primary")}</form>`);
@@ -79,7 +79,7 @@ on("add-account",async()=>{
 async function lookupTerms(path,settings){
   const q=await api(path,"POST",settings);
   if(!q.ready)throw Error(q.reason);
-  if(settings.mode==="live"&&!window.confirm(`Fetch this profile for an estimated ${fmt(q.estimated_credits)} credits? ${q.unlimited?"Your test balance is unlimited.":"Maximum reservation: "+q.max_credits+" credits."}`))return null;
+  if(!window.confirm(`Fetch this profile for an estimated ${fmt(q.estimated_credits)} credits? ${q.unlimited?"Your test balance is unlimited.":"Maximum reservation: "+q.max_credits+" credits."}`))return null;
   return {funding:q.source,price_version:q.version,max_credits:q.max_credits,request_id:crypto.randomUUID()};
 }
 on("save-account",async()=>{
@@ -93,11 +93,10 @@ on("save-account",async()=>{
   const result=await api("accounts","POST",b);await closeDialog();await render();
   if(focusIdea)openPublish();else notify(result.profile_job?"Account added. Profile lookup queued.":"Account added.");
 });
-on("refresh-account",id=>dialog("Refresh account profile",`<form id="refresh-profile" class="tools">${select("Data source","mode",lookupSources.slice(1),accountBy(id)?.profile?.mode||"live")}${button("Fetch profile","fetch-profile",id,"primary")}</form>`));
-on("fetch-profile",async id=>{
-  const b=form($("#refresh-profile")),path="accounts/"+id+"/profile";
+on("refresh-account",async id=>{
+  const b={mode:"live"},path="accounts/"+id+"/profile";
   const terms=await lookupTerms(path+"-quote",b);if(!terms)return;
-  await api(path,"POST",{...b,...terms});await closeDialog();await render();notify("Profile lookup queued.");
+  await api(path,"POST",{...b,...terms});await render();notify("Profile lookup queued.");
 });
 on("remove-account",id=>ask("Delete this account, its follower history and all its published post measurements?",async()=>{await api("accounts/"+id,"DELETE");filters.account="";await render()}));
 on("add-followers",id=>dialog("Follower observation",`<form id="followers-form" class="tools">${field("Observation time","observed",localDate(),"datetime-local","required")}${field("Followers","followers","","number",'required min="0" step="1"')}${field("Following (optional)","following","","number",'min="0" step="1"')}${button("Save observation","save-followers",id,"primary")}</form>`));

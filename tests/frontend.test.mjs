@@ -181,7 +181,6 @@ test("research submit, reference planning and partial draft saving reach the act
   await ui.render();
   const f = formNode("#scrape-form", {
     platform: "Instagram",
-    mode: "demo",
     handles: "demo.creator",
     days: "30",
     limit: 4,
@@ -206,11 +205,7 @@ test("research submit, reference planning and partial draft saving reach the act
   assert.equal(saved.source_id, posts[0].id);
   assert.equal(saved.breakdown.score, posts[0].breakdown.score);
   await ui.closeDialog();
-  assert.ok(
-    !node("#organizer").innerHTML.includes(
-      'href="' + saved.reference.url + '"',
-    ),
-  );
+  assert.ok(node("#organizer").innerHTML.includes('href="' + saved.reference.url + '"'));
   await ui.api("ideas/" + saved.id, "PUT", {
     updated: saved.updated,
     reference: { url: "https://vimeo.com/12345" },
@@ -234,28 +229,20 @@ test("research submit, reference planning and partial draft saving reach the act
   );
 });
 
-test("one-click sample works without a key and quotes the equivalent hosted cost", async () => {
+test("collections use the live provider and reject retired sample requests", async () => {
   location.hash = "#scraper";
   await ui.render();
-  formNode("#scrape-form", {
-    platform: "Instagram",
-    mode: "live",
-    handles: "",
-    days: "30",
-    limit: 80,
-    start: "",
-    end: "",
-    budget: "",
-    name: "",
-  });
-  await click("sample-scrape");
-  const job = (await ui.api("jobs")).jobs[0];
-  assert.equal(job.status, "Complete");
-  assert.equal(job.saved, 10);
-  assert.equal(job.credit_charged, 0);
-  assert.deepEqual(job.config.handles, ["sample.creator"]);
-  assert.equal(job.config.pricing.live_credits, 20);
-  assert.match(node("#scraper").innerHTML, /0 credits/);
+  assert.doesNotMatch(node("#scraper").innerHTML, /Try sample scrape|Demo fixtures|Data source/);
+  assert.equal(ui.S.actions.has("sample-scrape"), false);
+  const before = (await ui.api("jobs")).jobs.length;
+  const settings = { platform: "Instagram", handles: ["example"], mode: "demo" };
+  await assert.rejects(ui.api("credits/quote", "POST", settings), /Only live/);
+  await assert.rejects(ui.api("jobs", "POST", settings), /Only live/);
+  assert.equal((await ui.api("jobs")).jobs.length, before);
+  await click("add-account");
+  assert.doesNotMatch(node("#dialog-content").innerHTML, /Try a demo profile/);
+  assert.match(node("#dialog-content").innerHTML, /Enter manually/);
+  await ui.closeDialog();
 });
 
 test("calculator keeps a real zero distinct from disabled and hidden inputs", async () => {
@@ -297,7 +284,7 @@ test("testing shows an unlimited balance and quotes live runs", async () => {
   });
   assert.equal(q.source, "testing");
   assert.equal(q.max_credits, 0);
-  assert.equal(q.ready, false);
+  assert.equal(q.ready, true);
   assert.doesNotMatch(q.reason, /balance|credits/i);
   location.hash = "#settings";
   await ui.render();
@@ -332,8 +319,8 @@ test("original and reference drafts open with only their core inputs", async () 
   html = node("#dialog-content").innerHTML;
   assert.match(html, /Reference link/);
   assert.match(html, /Reference concept/);
-  assert.match(html, /Reference concept 2/);
-  assert.match(html, /Reference concept 3/);
+  assert.match(html, /Caption[^<]*<textarea[^>]*name="ref_concept"/);
+  assert.doesNotMatch(html, /Reference concept [23]/);
   assert.doesNotMatch(
     html,
     /Reference hook|Creator handle|Reference script|type="url"/,

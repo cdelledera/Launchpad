@@ -1,9 +1,10 @@
 import json
 import math
+import re
 import threading
 import time
 from decimal import Decimal
-from . import billing, credential_files, host_tokens, profiles, post_media
+from . import billing, credential_files, host_tokens, profiles, post_media, tiktok_history
 from . import providers as provider
 from .db import db, dump, uid
 from .security import Problem, demand, vault
@@ -27,9 +28,8 @@ def create_scrape(d,user,body,cfg=None):
     if previous: return {"id":previous}
     q=billing.quote(d,ws,cfg)
     demand(q["ready"],q["reason"],q["blocked_status"])
-    if cfg["mode"] == "live":
-        demand(body.get("request_id"), "Include a request ID so a live scrape can be retried safely.", 409)
-        cfg["host_keys"] = "env"
+    demand(body.get("request_id"), "Include a request ID so a live scrape can be retried safely.", 409)
+    cfg["host_keys"] = "env"
     if q["source"] in ("workspace","shared"):
         demand(type(body.get("max_credits")) is int and body["max_credits"]==q["max_credits"]
                and body.get("price_version")==q["version"] and cfg["funding"]==q["source"],
@@ -49,24 +49,30 @@ def create_scrape(d,user,body,cfg=None):
               (cfg["idea_id"],item,cfg["handles"][0]))
     billing.reserve(d,item,ws,q)
     for h in cfg["handles"]:
-        if cfg["lookup"] and cfg["mode"]=="live":
+        if cfg["lookup"]:
             d.run("INSERT INTO tasks(job_id,handle,stage) VALUES(?,?,'ready')",(item,"!"+h))
         d.run("INSERT INTO tasks(job_id,handle,stage) VALUES(?,?,'ready')",(item,h))
     return {"id":item}
+
+def profile_config(platform, handle, account_id, body):
+    demand(body.get("profile_mode","live") == "live", "Only live Apify profile lookups are available.")
+    cfg = provider.config({"platform":platform, "handles":[handle or ""], "limit":1, "days":None,
+                           "mode":body.get("mode","live"), "funding":body.get("funding","auto")})
+    return dict(cfg, account_id=account_id)
 
 def account_lookup(d, user, account_id, body, *, quote_only=False):
     from .workspace import owned
     ws = user["ws"]
     account = owned(d, "accounts", ws, account_id)
-    cfg = provider.config({"platform":account["platform"], "handles":[account["handle"]], "limit":1,
-                           "mode":body.get("mode","live"), "funding":body.get("funding","auto"), "days":None})
-    cfg["account_id"] = account_id
+    cfg = profile_config(account["platform"], account["handle"], account_id, body)
     if quote_only:
         return billing.quote(d,ws,cfg)
     d.run("UPDATE accounts SET profile_job=profile_job WHERE id=? AND ws=?", (account_id,ws))
-    active = d.one("""SELECT j.id FROM accounts a JOIN jobs j ON j.id=a.profile_job
+    active = d.one("""SELECT j.id,j.config FROM accounts a JOIN jobs j ON j.id=a.profile_job
                       WHERE a.ws=? AND a.id=? AND j.status IN ('Queued','Running')""",(ws,account_id))
-    return {"id":active["id"]} if active else create_scrape(d,user,body,cfg)
+    if active and json.loads(active["config"]).get("mode") == "live":
+        return {"id":active["id"]}
+    return create_scrape(d,user,body,cfg)
 
 
 def reference_request(d,user,idea_id,action,body):
@@ -89,6 +95,8 @@ def reference_request(d,user,idea_id,action,body):
             row["mode"]=json.loads(row.pop("config"))["mode"]
             if row["breakdown"]: row["breakdown"]=json.loads(row["breakdown"])
         return {"lookup":row}
+    demand(body.get("mode","live") == "live", "Only live Apify lookups are available.")
+    demand(not re.fullmatch(r"demo[0-9a-f]{14}", code), "Enter a public Instagram post or Reel link to replace this sample.")
     if "reference_url" in body:
         candidate=provider.instagram_permalink(body["reference_url"])
         demand(candidate and candidate[0]==code,"The reference link changed. Save the current link first.",409)
@@ -100,12 +108,11 @@ def reference_request(d,user,idea_id,action,body):
     if draft["source_id"]:
         source=owned(d,"posts",ws,draft["source_id"])
         original=provider.instagram_permalink(source["url"])
-        if source["mode"]=="demo" and original and original[0]==code:
-            cfg["mode"]="demo"
-            cfg["sample_source"]=source["id"]
+        demand(source["mode"]!="demo" or not original or original[0]!=code,
+               "Enter a public Instagram post or Reel link to replace this sample.")
     if action=="quote":
         return billing.quote(d,ws,cfg)
-    if row and row["status"] not in TERMINAL:
+    if row and row["status"] not in TERMINAL and json.loads(row["config"]).get("mode") == "live":
         return {"id":row["id"]}
     return create_scrape(d,user,body,cfg)
 
@@ -323,10 +330,12 @@ def ingest(job,cfg,task,rows,finished,observed):
                 continue
             if pub is not None and not low<=pub<=high: continue
             if "All" not in cfg["media"] and post["media"] not in cfg["media"]: continue
-            provenance={"actor":provider.actor_id(cfg) if cfg["mode"]=="live" else "local-fixture",
+            provenance={"actor":provider.actor_id(cfg),
                         "run":task["remote_id"],"dataset":task["dataset"],"offset":task["cursor_pos"]+i}
             if index is not None: provenance["post_index"]=index
             saved+=keep_post(d,job,cfg,post,observed,provenance)
+        if cfg["platform"] == "TikTok" and saved > task["saved"]:
+            tiktok_history.score_collection(d, job["ws"], job["id"], task["handle"], cfg["mode"], job["created"])
         done=finished or saved>=cfg["limit"]
         note=task["note"]
         if dropped: note=f"{dropped} incomplete or error rows in the latest page were skipped."
@@ -342,6 +351,11 @@ def advance(job):
     with db() as d:
         t=d.one("SELECT * FROM tasks WHERE job_id=? AND stage NOT IN ('done','failed') ORDER BY handle LIMIT 1",(job["id"],))
     if not t: return 0
+    if cfg.get("mode") != "live":
+        with db() as d:
+            d.run("""UPDATE tasks SET stage='failed',cost=0,note='Sample collection retired.'
+                     WHERE job_id=? AND stage NOT IN ('done','failed')""", (job["id"],))
+        return 0
     try:
         legacy_timeout = not cfg.get("pricing", {}).get("unlimited") and time.time()-job["created"]>7200
         if job["canceled"] or legacy_timeout:
@@ -356,31 +370,9 @@ def advance(job):
                 run=provider.remote("GET",path,key,query={"waitForFinish":1})["data"]
                 if run["status"] in ACTIVE_REMOTE and time.time()-job["created"]<10800: return 3
                 cost=reported_cost(run) if run["status"] not in ACTIVE_REMOTE else None
-            elif t["stage"]=="ready" or cfg["mode"]=="demo":
+            elif t["stage"]=="ready":
                 cost=0
             task_update(job,t,stage="failed",cost=cost,note=note)
-        elif cfg["mode"]=="demo" and cfg.get("model")==provider.IG_REFERENCE:
-            with db() as d:
-                sample=d.one("SELECT payload FROM observations WHERE ws=? AND post_id=? ORDER BY observed DESC LIMIT 1",
-                             (job["ws"],cfg["sample_source"]))
-            if sample:
-                post=json.loads(sample["payload"])
-                counts=post["breakdown"]["metrics"]
-                reasons=post["breakdown"]["states"]
-                row={"shortcode":t["handle"],"post_url":cfg["reference_url"],"post_type":post["media"],
-                     "posted_at":post["published"],"owner_follower_count":counts["followers"],"view_count":counts["views"],
-                     "like_count":counts["likes"],"comment_count":counts["comments"],"likes_hidden":reasons["likes"]=="hidden",
-                     "comments_disabled":reasons["comments"]=="disabled","repost_count":0,"save_count":4,
-                     "metrics_availability":{"save_count":"available","share_count":"currently_unavailable"}}
-                ingest(job,cfg,t,[row],True,job["created"])
-            else:
-                failed_task(job,t,"The original sample observation is no longer available.")
-        elif cfg["mode"]=="demo":
-            rows=list(provider.fixtures(cfg["platform"],t["handle"],job["created"],cfg["limit"]))
-            if cfg.get("model")==provider.IG_PROFILE:
-                rows=[{"username":t["handle"],"fullName":"Demo creator","followersCount":5000,"followsCount":240,
-                       "postsCount":80,"about":{"date_joined":"March 2021"},"verified":False,"latestPosts":rows}]
-            ingest(job,cfg,t,rows,True,job["created"])
         elif t["stage"]=="ready":
             start_actor(job,cfg,t)
         elif t["stage"]=="submitting":

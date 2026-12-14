@@ -1,7 +1,7 @@
 import itertools
 import math
 import unittest
-from launchpad.scoring import FIELDS, PLATFORMS, WEIGHTS, formula_catalog, measured_age, score
+from launchpad.scoring import FIELDS, PLATFORMS, TIKTOK, WEIGHTS, formula_catalog, measured_age, score
 
 class ScoreCoverage(unittest.TestCase):
     def test_every_missing_zero_positive_pattern(self):
@@ -72,3 +72,27 @@ class ScoreCoverage(unittest.TestCase):
 
     def test_catalog_size(self):
         self.assertEqual(sum(1 for _ in formula_catalog("Instagram")),1+3**9)
+
+    def test_tiktok_scores_the_same_lift_and_engagement_across_creator_sizes(self):
+        for followers, typical in [(10_000, 1_000), (1_000_000, 100_000), (None, 100_000)]:
+            views = 3 * typical
+            metrics = dict(followers=followers, views=views, likes=views // 20, age_hours=24)
+            grade = score(metrics, "TikTok", model=TIKTOK, baseline=(5, typical))
+            self.assertEqual((grade["method"], grade["score"], grade["baseline_lift"]),
+                             ("creator_reach_engagement", 67.5, 3))
+            for thin_history in [None, (4, None), (5, 0)]:
+                grade = score(metrics, "TikTok", model=TIKTOK, baseline=thin_history)
+                self.assertEqual((grade["method"], grade["score"]), ("tiktok_engagement_only", 50))
+
+    def test_tiktok_hidden_metrics_and_zero_views(self):
+        def grade(metrics, reasons=None, baseline=(5, 100)):
+            return score(metrics, "TikTok", reasons, TIKTOK, baseline=baseline)
+        hidden = grade({"views":300,"likes":9,"comments":0}, {"likes":"hidden","comments":"disabled"})
+        self.assertEqual((hidden["score"], hidden["method"]), (75, "creator_reach"))
+        self.assertIsNone(grade({"views":300}, baseline=None)["score"])
+        self.assertEqual(grade({"views":0,"likes":0})["score"], 0)
+        self.assertIsNone(grade({"views":0,"likes":1})["score"])
+        self.assertIsNone(grade({"followers":1_000_000})["score"])
+        self.assertEqual(grade({"shares":20})["score"], 50)
+        self.assertIsNone(grade({"shares":20}, baseline=None)["score"])
+        self.assertEqual(grade({"views":100,"likes":0}, baseline=None)["score"], 0)

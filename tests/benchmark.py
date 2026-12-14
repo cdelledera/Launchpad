@@ -6,23 +6,22 @@ import statistics
 import tempfile
 import time
 from pathlib import Path
-from unittest.mock import patch
-from tests.test_workflows import Client, initialize, providers
+from tests.apify_fixtures import fixtures, mock_apify
+from tests.test_workflows import Client, initialize
 
 def rows(platform,handle,now,count):
-    template=list(original(platform,handle,now,9))
+    template=list(fixtures(platform,handle,now,9))
     for i in range(count):
         row=dict(template[i%len(template)])
         row.update(id=f"{handle}-{i}",shortCode=f"{handle}-{i}",timestamp=now-3600*(i+1))
         yield row
 
-original=providers.fixtures
 if __name__=="__main__":
     with tempfile.TemporaryDirectory() as tmp:
         os.environ.update(LAUNCHPAD_DATA=str(Path(tmp)/"data"),DATABASE_URL="",LAUNCHPAD_ORIGIN="")
         initialize();c=Client();c.guest();handles=[f"fixture{i}" for i in range(20)]
         elapsed=[];checks={}
-        with patch.object(providers,"fixtures",side_effect=rows):
+        with mock_apify(rows):
             for i in range(3):
                 start=time.perf_counter()
                 job,posts=c.run(platform="TikTok",handles=handles,limit=50)

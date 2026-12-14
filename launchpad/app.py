@@ -231,15 +231,14 @@ def route(env):
         if kind=="analytics" and action=="GET": return response(space.analytics(d,ws))
         if kind=="comparisons" and ident and action=="GET": return response(jobs.creator_baseline(d,ws,ident))
         if kind=="accounts" and action=="POST" and ident=="profile-quote" and not sub:
-            cfg = jobs.provider.config({"platform":data.get("platform"),"handles":data.get("handle"),
-                                        "limit":1,"days":None,"mode":data.get("mode","live"),"funding":data.get("funding","auto")})
-            cfg["account_id"] = "preview"
+            cfg = jobs.profile_config(data.get("platform"), data.get("handle"), "preview", data)
             return response(billing.quote(d,ws,cfg))
         if kind=="accounts" and action=="POST" and not ident:
+            profile_mode = data.get("profile_mode","manual")
+            demand(profile_mode in ("manual","live"), "Choose manual entry or a live profile lookup.")
             result = space.add_account(d,ws,data)
-            if data.get("profile_mode") in ("live","demo"):
-                lookup = dict(data, mode=data["profile_mode"])
-                result["profile_job"] = jobs.account_lookup(d,user,result["id"],lookup)["id"]
+            if profile_mode == "live":
+                result["profile_job"] = jobs.account_lookup(d,user,result["id"],data)["id"]
             return response(result,201)
         if kind=="accounts" and action=="POST" and sub=="observations": return response(space.add_followers(d,ws,ident,data))
         if kind=="published" and action=="POST": return response(space.posted(d,ws,data,ident))
@@ -251,7 +250,6 @@ def route(env):
             assets=d.all("SELECT id,name,duration,has_audio,size_bytes FROM assets WHERE ws=? ORDER BY created DESC",(ws,))
             return response({"assets":assets,"projects":projects,"jobs":jobs.history(d,ws,"render")})
         if upload:
-            demand(env.get("HTTP_X_EDIT_RIGHTS")=="yes","Confirm you have editing rights first.")
             return response(video.ingest_asset(d,ws,env["wsgi.input"],int(env.get("CONTENT_LENGTH") or 0),
                                                unquote(env.get("HTTP_X_FILENAME","Video"))),201)
         if kind=="assets" and action=="GET":

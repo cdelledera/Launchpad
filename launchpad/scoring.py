@@ -15,10 +15,13 @@ RULES = {name: {"weights": WEIGHTS.copy(), "age_floor": 6, "bonus_cap": 0.25} fo
 MAX_COUNT = 2**53 - 1
 IG_PROFILE = "instagram-profile"
 TIKTOK = "tiktok-post"
+TIKTOK_VERSION = "LP-4.0/" + TIKTOK
+TIKTOK_MIN_PEERS = 5
+TIKTOK_INTERACTIONS = ("likes", "comments", "saves", "shares")
 IG_REFERENCE = "instagram-reference"
 MODELS = {
     IG_PROFILE: ("Instagram", ("followers", "likes", "comments")),
-    TIKTOK: ("TikTok", ("views", "followers", "age_hours", "likes", "comments", "saves", "shares")),
+    TIKTOK: ("TikTok", ("views", "followers", "age_hours", *TIKTOK_INTERACTIONS)),
     IG_REFERENCE: ("Instagram", FIELDS),
 }
 
@@ -61,7 +64,7 @@ def measurement(raw, field, reason):
     return (n if field == "age_hours" else int(n)), "observed"
 
 
-def score(metrics, platform="Instagram", reasons=None, model=None):
+def score(metrics, platform="Instagram", reasons=None, model=None, *, baseline=None):
     if platform not in PLATFORMS:
         raise ValueError("Choose Instagram or TikTok.")
     if not isinstance(metrics, dict) or not isinstance(reasons or {}, dict):
@@ -82,6 +85,8 @@ def score(metrics, platform="Instagram", reasons=None, model=None):
     active = [k for k in weights if values[k] is not None]
     weighted = sum(weights[k] * values[k] for k in active) if active else None
     terms = " + ".join(k if weights[k] == 1 else f"{weights[k]}×{k}" for k in active)
+    if model == TIKTOK:
+        return tiktok_score(values, states, weighted, terms, baseline)
     w = f"({terms})"
     scale = math.sqrt(24 / max(age, rule["age_floor"])) if age is not None else None
     age_term = f" × √(24/max(age_hours,{rule['age_floor']}))" if scale is not None else ""
@@ -149,6 +154,73 @@ def score(metrics, platform="Instagram", reasons=None, model=None):
             "metrics":values,"states":states,"explanation":message}
 
 
+def tiktok_age_band(hours):
+    if hours is None:
+        return "Unknown age"
+    if hours < 24:
+        return "Under 24 hours"
+    return "1 to under 7 days" if hours < 168 else "7 days or older"
+
+
+def tiktok_score(values, states, weighted, terms, baseline):
+    views = values["views"]
+    count, typical = baseline or (0, None)
+    metric = "views" if views is not None else "weighted_interactions"
+    age_band = tiktok_age_band(values["age_hours"])
+    amount = views if views is not None else weighted
+    lift = amount / typical if count >= TIKTOK_MIN_PEERS and typical and amount is not None else None
+    rate = weighted / views if views and weighted is not None else None
+    # Five weighted interactions per 100 views is the app's midpoint.
+    engagement = 100 * weighted / (weighted + 0.05 * views) if rate is not None else None
+    engagement_term = f"100 × ({terms}) / (({terms}) + 0.05 × views)"
+    reach_term = "100 × views / (views + median_views)"
+    explanation = []
+    if views == 0:
+        if weighted:
+            method, result, formula = "conflicting_zero", None, "N/A (zero views with positive interactions)"
+            lift = None
+            explanation.append("The reported views and interactions conflict.")
+        else:
+            method, result, formula = "zero_views", 0, "0 (observed zero views)"
+    elif lift is not None:
+        relative = 100 * lift / (1 + lift)
+        if views is None:
+            method, result = "creator_interactions", relative
+            formula = f"100 × ({terms}) / (({terms}) + median_weighted_interactions)"
+            explanation.append("Views are unavailable. The comparison uses the same visible interaction types on each post.")
+        elif engagement is None:
+            method, result, formula = "creator_reach", relative, reach_term
+            explanation.append("Only reach contributes because all interaction counts are unavailable.")
+        else:
+            method, result = "creator_reach_engagement", 0.70 * relative + 0.30 * engagement
+            formula = f"0.70 × ({reach_term}) + 0.30 × ({engagement_term})"
+        explanation.append("The median uses other posts from this creator with the same format and age range.")
+    elif engagement is not None:
+        method, result, formula = "tiktok_engagement_only", engagement, engagement_term
+        explanation.append("Engagement-only estimate. A creator comparison needs five other comparable posts and a positive median.")
+    else:
+        method, result, formula = "insufficient", None, "N/A (insufficient comparable data)"
+        explanation.append("A score needs views with visible interactions or a measurable comparison with the creator's other posts.")
+    if engagement is not None:
+        explanation.append("Five weighted interactions per 100 views gives 50 engagement points.")
+    fields = MODELS[TIKTOK][1]
+    mask = "".join("1" if values[k] is not None else "0" for k in fields)
+    # Only inputs used by the score determine which results rank together.
+    interactions = "".join("1" if values[k] is not None else "0" for k in TIKTOK_INTERACTIONS)
+    group = f"{TIKTOK_VERSION}/{method}/{interactions}"
+    if lift is not None:
+        group += "/" + age_band
+    return {"version": TIKTOK_VERSION, "model": TIKTOK, "platform": "TikTok", "score_max": 100,
+            "score": round(result, 2) if result is not None else None, "method": method, "formula": formula,
+            "coverage_mask": mask, "comparison_group": group,
+            "scenario": "".join("?" if values[k] is None else "0" if values[k] == 0 else "+" for k in fields),
+            "metrics": values, "states": states, "observed": mask.count("1"), "applicable": len(fields), "total": len(fields),
+            "weighted_engagement": weighted, "engagement_formula": terms or None, "engagement_rate": rate,
+            "baseline": {"metric": metric, "median": typical, "posts": count, "age_band": age_band},
+            "baseline_lift": lift, "play_adjustment": None, "age_adjustment": None, "exposure_per_follower": None,
+            "raw": None, "source": "views" if views is not None else None, "explanation": explanation}
+
+
 def instagram_engagement(values, states):
     fields = MODELS[IG_PROFILE][1]
     likes, comments, followers = (values[k] for k in ("likes", "comments", "followers"))
@@ -180,12 +252,18 @@ def formula_catalog(platform, model=None):
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     fields = MODELS[model][1] if model else FIELDS
-    writer.writerow(["version","platform",*fields,"scenario","method","equation"])
+    extra = ["creator_history_method", "creator_history_equation"] if model == TIKTOK else []
+    writer.writerow(["version","platform",*fields,"scenario","method","equation",*extra])
     yield buffer.getvalue().encode()
     for combination in itertools.product((None,0,1), repeat=len(fields)):
-        data = score(dict(zip(fields, combination)), platform, model=model)
+        metrics = dict(zip(fields, combination))
+        data = score(metrics, platform, model=model)
+        history = []
+        if model == TIKTOK:
+            with_peers = score(metrics, platform, model=model, baseline=(TIKTOK_MIN_PEERS, 1))
+            history = [with_peers["method"], with_peers["formula"]]
         buffer.seek(0)
         buffer.truncate()
         writer.writerow([data["version"],platform,*("unknown" if v is None else "zero" if v == 0 else "positive" for v in combination),
-                         "S:"+data["scenario"],data["method"],data["formula"]])
+                         "S:"+data["scenario"],data["method"],data["formula"],*history])
         yield buffer.getvalue().encode()

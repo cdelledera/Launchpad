@@ -46,18 +46,32 @@ class CreditWorkflows(unittest.TestCase):
         return dict(cfg, funding=q["source"], max_credits=q["max_credits"],
                     price_version=q["version"], request_id=uid())
 
-    def test_demo_and_exact_rate_card(self):
-        for platform,days,lookup,expected in [("Instagram",30,False,20),("Instagram",30,True,20),
-                ("TikTok",None,False,1002),("TikTok",30,False,1262)]:
-            cfg = dict(self.cfg, platform=platform, days=days, lookup=lookup, mode="demo")
-            quoted = self.c.request("/api/credits/quote", "POST", cfg)
-            self.assertEqual((quoted["live_credits"],quoted["max_credits"],quoted["ready"]),(expected,0,True))
-        bounded = self.c.request("/api/credits/quote","POST",dict(self.cfg, mode="demo",platform="TikTok",budget=.10))
-        self.assertEqual(bounded["live_credits"],1262)
-        self.assertNotIn("cap_micros",bounded)
-        with patch.object(providers, "remote", side_effect=AssertionError("External request in demo")):
-            j,_ = self.c.run()
-        self.assertEqual((j["status"],j["credit_charged"],j["cost"]),("Complete",0,0))
+    def test_live_rate_card_and_retired_sample_requests(self):
+        with patch.dict(os.environ, LAUNCHPAD_REQUIRE_CREDITS="0"):
+            for platform,days,expected in [("Instagram",30,20),("TikTok",None,1002),("TikTok",30,1262)]:
+                cfg = dict(self.cfg, platform=platform, days=days)
+                del cfg["mode"]
+                q = self.c.request("/api/credits/quote","POST",cfg)
+                self.assertEqual((q["estimated_credits"],q["source"],q["ready"]),(expected,"testing",False))
+                self.assertIn("APIFY_TOKEN",q["reason"])
+        with patch.object(providers,"remote") as remote:
+            retired = dict(self.cfg, mode="demo", request_id=uid())
+            for route in ("credits/quote","jobs","accounts/profile-quote"):
+                self.c.request("/api/"+route,"POST",dict(retired,handle="example"),expected=400)
+            self.c.request("/api/accounts","POST",{"platform":"TikTok","handle":"test","profile_mode":"demo"},expected=400)
+            self.c.request("/api/accounts/profile-quote","POST",{"platform":"TikTok","handle":"test","profile_mode":"demo"},expected=400)
+            self.c.request("/api/accounts","POST",{"platform":"TikTok","handle":"test","profile_mode":"live","mode":"demo"},expected=400)
+            self.assertEqual(self.c.request("/api/analytics")["accounts"],[])
+            self.assertEqual(self.c.request("/api/jobs")["jobs"],[])
+            # A sample queued by an older app must never reach Apify after an upgrade.
+            with db() as d:
+                cfg = dict(providers.config(self.cfg), mode="demo")
+                item = jobs.submit(d,self.ws,"scrape","Archived run",cfg)
+                d.run("INSERT INTO tasks(job_id,handle,stage) VALUES(?,?,'ready')",(item,"example"))
+            while jobs.tick(): pass
+            job = self.c.request("/api/jobs/"+item)
+            self.assertEqual((job["status"],job["cost"]),("Failed",0))
+            remote.assert_not_called()
 
     def test_host_token_is_shared_without_revealing_or_accepting_visitor_keys(self):
         self.hosted(credential_files.HOST_SPACE,100)
@@ -138,7 +152,7 @@ class CreditWorkflows(unittest.TestCase):
                              ["fixture_override_key","fixture_host_backup","fixture_host_primary"])
         self.env_file.chmod(0o644)
         self.assertFalse(host_tokens.available())
-        self.assertTrue(self.c.request("/api/credits/quote","POST",dict(self.cfg,mode="demo"))["ready"])
+        self.assertFalse(self.c.request("/api/credits/quote","POST",self.cfg)["ready"])
         self.c.request("/.env",expected=404)
 
     def test_paid_run_quote_retry_and_settlement(self):

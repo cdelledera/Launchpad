@@ -36,6 +36,14 @@ def _get_flow(origin, state=None):
 
 def start_login(origin):
     global _ACTIVE_FLOW
+    if not all((os.getenv(name) or "").strip() for name in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")):
+        message = (
+            "YouTube connection needs Google OAuth credentials. "
+            "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to the .env file beside run.py, "
+            f"register {origin}/auth/callback as an authorized redirect URI, "
+            "then restart Launchpad and select Connect YouTube again."
+        )
+        return 503, [("Content-Type", "text/plain; charset=utf-8")], [message.encode()]
     flow = _get_flow(origin)
     auth_url, _ = flow.authorization_url(
         access_type="offline", include_granted_scopes="true", prompt="consent"

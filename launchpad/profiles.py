@@ -75,7 +75,7 @@ def record(d, job, cfg, handle, profile, observed):
 
 
 def directory(d, ws):
-    rows = d.all("SELECT platform,handle,mode,profile_url,updated,detail FROM creators WHERE ws=? ORDER BY handle,platform,mode", (ws,))
+    rows = d.all("SELECT platform,handle,mode,profile_url,updated,detail FROM creators WHERE ws=? AND mode='live' ORDER BY handle,platform", (ws,))
     return [{**json.loads(r.pop("detail")), **r} for r in rows]
 
 

@@ -6,7 +6,8 @@ export const PLATFORMS=["Instagram","TikTok"];
 export const FORMATS={Instagram:["Reel","Image","Carousel","Video"],TikTok:["Video","Slideshow"]};
 export const FIELDS=["views","followers","age_hours","plays","likes","comments","saves","shares","reposts"];
 export const LABELS={views:"Views",followers:"Followers",age_hours:"Post age (hours)",plays:"Independent plays",likes:"Likes",comments:"Comments",saves:"Saves",shares:"Shares",reposts:"Reposts"};
-export const METHODS={mini_engagement:"Instagram engagement",view_reach:"View reach",play_reach:"Play reach",interaction_per_follower:"Interactions / follower",interaction_per_exposure:"Interactions / exposure",profile_signals:"Views and interactions per follower",profile_interactions:"Profile interactions per follower",profile_engagement_rate:"Profile interactions per view",insufficient:"Insufficient evidence",conflicting_zero:"Conflicting measurements"};
+export const METHODS={mini_engagement:"Instagram engagement",view_reach:"View reach",play_reach:"Play reach",interaction_per_follower:"Interactions / follower",interaction_per_exposure:"Interactions / exposure",profile_signals:"Views and interactions per follower",profile_interactions:"Profile interactions per follower",profile_engagement_rate:"Profile interactions per view",insufficient:"Insufficient evidence",conflicting_zero:"Conflicting measurements",
+  creator_reach_engagement:"Creator reach and engagement",creator_reach:"Creator reach",creator_interactions:"Creator interactions",tiktok_engagement_only:"Engagement only",zero_views:"Zero views"};
 export const fmt=n=>n==null?"Unavailable":new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(n);
 export const date=n=>n==null?"Unknown":new Date(n*1000).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
 export const localDate=(seconds=Date.now()/1000)=>{const d=new Date(seconds*1000);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
@@ -111,7 +112,12 @@ export function scoreFields(g){
   return FIELDS;
 }
 export function breakdown(g){
-  if(!g)return "";const rows=g.model==="instagram-profile"?[["Engagement per follower",g.engagement_rate==null?"Unavailable":fmt(100*g.engagement_rate)+"%"],["Comments per like",g.comment_rate==null?"Unavailable":fmt(100*g.comment_rate)+"%"]]:[["Weighted engagement",fmt(g.weighted_engagement)],["Exposure / follower",fmt(g.exposure_per_follower)],
+  if(!g)return "";const rows=g.baseline?[
+    ["Comparable posts",fmt(g.baseline.posts)],["Age at measurement",esc(g.baseline.age_band)],
+    [g.baseline.metric==="views"?"Usual views (median)":"Usual weighted interactions (median)",fmt(g.baseline.median)],
+    ["Multiple of usual performance",g.baseline_lift==null?"Unavailable":fmt(g.baseline_lift)+"×"],
+    ["Weighted interactions",fmt(g.weighted_engagement)],["Weighted interactions per 100 views",g.engagement_rate==null?"Unavailable":fmt(100*g.engagement_rate)]
+  ]:g.model==="instagram-profile"?[["Engagement per follower",g.engagement_rate==null?"Unavailable":fmt(100*g.engagement_rate)+"%"],["Comments per like",g.comment_rate==null?"Unavailable":fmt(100*g.comment_rate)+"%"]]:[["Weighted engagement",fmt(g.weighted_engagement)],["Exposure / follower",fmt(g.exposure_per_follower)],
     ["Observed engagement rate",g.engagement_rate==null?"Unavailable":fmt(100*g.engagement_rate)+"%"],["Age multiplier",g.age_adjustment==null?"Omitted":fmt(g.age_adjustment)],
     ...(!g.model?[["Replay bonus",g.play_adjustment==null?"Omitted":fmt(100*g.play_adjustment)+"%"]]:[])];
   return `<div class="badges">${badge(METHODS[g.method],true)} ${badge(g.observed+" of "+(g.applicable??g.total)+" applicable inputs observed")} ${badge(g.version)}</div>

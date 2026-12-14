@@ -90,6 +90,9 @@ def initialize():
             if version == 5:
                 from .profiles import backfill
                 backfill(d)
+            if version == 6:
+                from .tiktok_history import backfill
+                backfill(d)
             d.run("INSERT INTO schema_version VALUES(?)",(version,))
         from .credential_files import migrate
         migrate(d)

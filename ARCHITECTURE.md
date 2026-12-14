@@ -1,15 +1,15 @@
 # Launchpad architecture and implementation plan
 
-Launchpad links a public reference post to a planned idea, a published post and a sequence of measurements. The Instagram and TikTok workspace is separate from the two original YouTube and script-analysis demos.
+Launchpad links a public reference post to a planned idea, a published post and a sequence of measurements. The Instagram and TikTok workspace runs alongside the YouTube and Script Analyzer tools.
 
 | Stage | Deliverable | Acceptance check |
 |---|---|---|
 | Foundation | Same-origin Python API, private workspaces, durable SQL, host-managed Apify secrets, credit ledger, worker | Browser workspaces isolate records and wallets. Only the backend reads provider tokens |
-| Research | Actor adapters, queued runs, history, groups, filters, export, versioned score | A fixture run produces real database records, including missing metrics |
+| Research | Actor adapters, queued runs, history, groups, filters, export, versioned score | The worker saves actor results and tracks missing metrics. Integration tests replace provider I/O. |
 | Plan | Original and reference drafts with custom text fields and source snapshot links | Plan a scraped post, change its status and reopen the draft |
 | Measure | Owned accounts, dated follower and post snapshots, charting | A published post retains its idea and source reference across measurements |
 | Predict | Real-history-only, chronological evaluation | Suppress evaluation or forecasts until sufficient eligible real outcomes exist |
-| Edit | Rights-confirmed uploads, non-destructive timeline, FFmpeg exports | Original video survives edits and a finished render downloads |
+| Edit | Video uploads, non-destructive timeline, FFmpeg exports | Original video survives edits and a finished render downloads |
 | Operate | Local startup, optional PostgreSQL stack, tests and deployment notes | Run the checks and document what was and was not exercised |
 
 ## Design decisions

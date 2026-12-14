@@ -21,9 +21,30 @@ Each profile supplies up to 12 recent posts. Launchpad applies date and format f
 - Add the available terms. A measured zero contributes zero. If neither ratio is measurable, the score is unavailable.
 
 A post with 300 likes, three comments and 10,000 followers earns 8.5/10. Images and videos use the same scale. Existing research results use their saved counts to display the current mini score.
-### TikTok research and Instagram references
+### TikTok research
 
-TikTok uses `W = likes + 2 × comments + 3 × saves + 5 × shares`. `D = playCount` supplies the view count once. Repost counts and independent replay counts have no term in this model.
+The score compares a post with the creator's usual performance. Follower count stays on the profile. The score uses views and visible interactions.
+
+- Views come from `playCount`. Weighted interactions are `W = likes + 2 × comments + 3 × saves + 5 × shares`. Omit hidden or unavailable terms and include reported zeros.
+- For reach, use the median views of 5 to 20 other posts by this creator. Match the format and the age at measurement (under 24 hours, 1 to under 7 days, 7 days or older, or unknown). Rank eligible posts by most recent publication. The pool includes this scrape and up to 100 distinct posts observed in the preceding 90 days in the same workspace and data source. Each post counts once. The post being scored is excluded.
+- Reach points are `R = 100 × views / (views + median_views)`. Usual views earn 50 reach points. Three times usual views earns 75.
+- Engagement points are `E = 100 × W / (W + 0.05 × views)`. Five weighted interactions per 100 views is Launchpad's chosen midpoint. It earns 50 engagement points.
+
+| Available evidence | TikTok score out of 100 |
+|---|---|
+| Positive views, positive creator median, visible interactions | `0.70 × R + 0.30 × E` |
+| Positive views and positive creator median, all interactions hidden | `R` |
+| Positive views and visible interactions, too few peers or zero median | `E`, labeled “Engagement only” |
+| Views unavailable, visible interactions, positive comparable interaction median | `100 × W / (W + median_W)`. For each peer, calculate W using exactly the interaction types visible on the target. |
+| Zero views with positive activity | Unscored due to conflicting counts |
+| Zero views with no reported positive activity | 0 |
+| Remaining combinations | Unscored until usable data exists |
+
+For a creator with one million followers, a post with 300,000 views against a median of 100,000 and 15,000 weighted interactions scores 67.5. A creator with 10,000 followers, 3,000 views against a median of 1,000 and 150 weighted interactions gets the same score. The result card shows the multiple of usual views. Post details and CSV exports include the median and comparison count.
+
+Existing TikTok scrape results are recalculated from saved observations. Subsequent scrapes do not change completed scores. The TikTok catalog lists equations with and without a qualifying creator median for each input pattern.
+
+### Instagram references
 
 An Instagram reference uses `W = likes + 2 × comments + 3 × saves + 5 × shares + 5 × reposts`. Use reported views for `D`, or use plays when views are unavailable. Both counts may describe overlapping plays. There is no replay multiplier. An explicit `currently_unavailable` flag excludes the affected count even when a numeric placeholder is zero.
 

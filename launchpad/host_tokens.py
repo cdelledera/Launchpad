@@ -73,5 +73,5 @@ def available():
     try:
         return bool(configured())
     except (OSError, ValueError):
-        # A bad host file must not break the free demo or reveal parser details to visitors.
+        # Keep private configuration errors out of visitor responses.
         return False
