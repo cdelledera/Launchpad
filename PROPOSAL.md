@@ -1,109 +1,82 @@
-# **Project Title:** Launchpad
-**Team Members:** Christian, Jordan, Nick, Jerry  
-**Category:** Social Media / Creator Tools  
+# Final Proposal: Launchpad
 
-## **1. PROBLEM STATEMENT**
-Many aspiring content creators struggle to figure out what actually makes a video go viral on platforms like TikTok and YouTube Shorts. Because they lack clear data on what hooks and pacing work best, they end up guessing, which leads to wasted production time and inconsistent audience growth.
+**Project Title:** Launchpad — A Workspace for Creators on Instagram, TikTok, and YouTube  
+**Team Name:** Evilgoons  
+**Team Members:** Jordan Lee, Christian Dell'Edera, Jerry Huang, Nicholas Ting  
+**Category:** Social Media / Creator Tools
 
-## **2. SOLUTION**
-Launchpad is an analytics app that evaluates video concepts and past successes to generate an actionable **"Viral Score."** Instead of just showing stats after a video is posted, it helps creators plan their next move. The core MVP features are the Viral Score, a Content Organizer, and a Script Analyzer. To comply with platform API terms, Launchpad will not scrape public data. Instead, it acts as a coach for the creator's own channel. Users will securely connect their channels via OAuth to pull their own real retention data.
+---
 
-## **3. TARGET MARKET**
-Aspiring and mid-tier content creators on YouTube and TikTok. Goldman Sachs projects the creator economy could near $480 billion by 2027. However, because only 4% of roughly 50 million creators earn over $100K a year, most of our users will be highly price-sensitive. Therefore, our immediate testing target is 5 active campus creators who will consent to connect their channels, providing the historical data needed to train the algorithm.
+## 1. Problem Statement
 
-## **4. WHY IT IS VALUABLE**
-Launchpad takes the guesswork out of content creation. By analyzing what works before a creator spends hours filming and editing, we save them significant research time. More successful videos mean faster channel growth and better potential ad revenue.
+Many aspiring and mid-tier content creators struggle to figure out what makes a short-form video perform well on Instagram, TikTok, and YouTube. Without clear data on competitor formats, hooks, pacing, and their own channel metrics, creators bounce between disconnected apps and end up guessing—leading to wasted filming time and inconsistent audience growth.
 
-## **5. HOW YOU WILL MAKE MONEY**
-We will use a **freemium monthly subscription model** with two premium tiers. The free tier allows a few basic video analyses per month. The **Basic Tier ($5/month)** unlocks unlimited Viral Scores and standard analytics. The **Pro Tier ($10/month)** adds advanced cross-platform trend tracking and bulk video analysis. 
+## 2. Solution (MVP Description)
 
-**Initial Market Math:** If we capture just **2%** of our 100,000 cross-niche target, that gives us **2,000 active premium users**. Assuming a realistic split of 70% on the Basic tier (1,400 users x $5 = $7,000) and 30% on the Pro tier (600 users x $10 = $6,000), that generates **$13,000 in monthly recurring revenue**.
+Launchpad is an all-in-one creator workspace that helps social media creators find their next video idea, organize upcoming posts, improve scripts before filming, edit clips, and track channel performance in one place. Creators can track competitor accounts on Instagram and TikTok with upfront credit estimates and virality scores, turn saved reference posts into structured content plans, get scored feedback on draft scripts, assemble short-form edits in a built-in video editor, track account growth over time, and connect their own YouTube channel via read-only Google OAuth 2.0 for live analytics.
 
-## **6. MVP FEATURES**
-- **Viral Score:** An algorithm that scores a draft video concept against the creator's own historical median views.
-- **Content Organizer:** A workspace where creators can plan and track video ideas.
-- **Script Analyzer:** Evaluates uploaded text scripts for hook length and time-to-payoff to highlight structural weaknesses before filming.
-  
-## **7. TIMELINE AND DIVISION OF WORK**
-**Week 1:** 
-- **Christian:** Research YouTube Analytics API OAuth flow and set up backend structure.
-- **Jordan:** Recruit 5 campus creators to connect their channels (consent/data plan).
-- **Nick:** Draft the baseline algorithm and logic for the scoring system.
-- **Jerry:** Wireframe the initial UI and dashboard layout.
+## 3. Target Market
 
-**Week 2:** 
-- **Christian:** Build the backend logic for the Content Organizer.
-- **Jordan:** Backtest the Viral Score against the creators' last 30 videos.
-- **Nick:** Refine the scoring math based on the results of Jordan's testing.
-- **Jerry:** Code the front-end (HTML/CSS) for the Content Organizer.
+Our target market is aspiring and mid-tier short-form creators on Instagram, TikTok, and YouTube. Goldman Sachs projects the creator economy could approach $480 billion by 2027, yet only about 4% of roughly 50 million creators earn over $100K per year. Because most creators are price-sensitive and work solo without a full production team, Launchpad focuses on affordable plans and a simple onboarding offer: *"Join the pilot with one post you want to make."*
 
-**Week 3:** 
-- **Christian:** Integrate the Script Analyzer backend with the front-end UI.
-- **Jordan:** Test the overall user flow and polish the user experience.
-- **Nick:** Debug the backend scoring code and handle edge cases.
-- **Jerry:** Design the visual output for how the Viral Score is displayed to the user.
+## 4. Why It Is Valuable
 
-**Week 4:**
-- **All:** Final integration, bug fixing, slide deck rehearsal, appendix creation, and submission.
+Launchpad removes the guesswork and tool-switching from short-form production. Instead of scrolling aimlessly for ideas or only seeing analytics after a video underperforms, creators see which competitor posts earned high virality scores, adapt those concepts into structured plans, tighten weak hooks before filming, edit variations directly in the workspace, and monitor live channel results.
 
-## **8. TEAM ROLES AND RESPONSIBILITIES**
+## 5. How We Will Make Money
 
-**Christian, Lead Programmer**
-- Design the initial architecture. 
-- Program the API data pulling, OAuth consent flow, and handle backend debugging.
-- *Estimated share of the codebase: 30%*
+Launchpad uses a monthly subscription model paired with usage-based credits for competitor research, always displaying the estimated credit cost before a search runs:
 
-**Jordan, QA Tester and Data Lead**
-- Manage creator onboarding and OAuth consent. 
-- Test the integration and backtest score accuracy against historical video data.
-- *Estimated share of the codebase: 30%*
+| Plan | Monthly Price | Monthly Credits |
+| :--- | :--- | :--- |
+| **Creator** | $10 | 5,000 |
+| **Studio** | $19 | 12,000 |
+| **Pro** | $49 | 34,000 |
 
-**Nick, Researcher and Algorithm Design**
-- Research current virality trends on short-form platforms.
-- Design the backend logic and weighting for the scoring algorithm using statistical backtesting.
-- *Estimated share of the codebase: 20%*
+* **One-Time Credit Pack:** $10 for 5,000 extra credits, available as an add-on with any plan.
 
-**Jerry, UI/UX Designer**
-- Design the app's visual layout and navigation.
-- Code the front-end implementation and ensure interface efficiency.
-- *Estimated share of the codebase: 20%*
+**Initial Market Math:** Capturing 2% of a 100,000-creator target audience yields 2,000 paying subscribers. Assuming a realistic split of 60% Creator (1,200 × $10 = $12,000), 30% Studio (600 × $19 = $11,400), and 10% Pro (200 × $49 = $9,800), Launchpad generates **$33,200 in monthly recurring revenue**, before additional revenue from $10 one-time credit packs.
 
-*(30 + 30 + 20 + 20 = 100%)*
+## 6. MVP Features (3 Core Pillars)
 
-## **9. VIABILITY: HOW WE WILL PROVE THIS WORKS**
+1. **Competitor Research & Content Planning (Content Scraper, Creator Groups, Content Organizer):** Track competitor accounts on Instagram and TikTok in saved Creator Groups, preview estimated credits before running a search, inspect post virality scores (out of 100) with views, likes, comments, saves, and shares, download reference media, and click *Plan Content From This Post* to turn any reference into a structured draft with status tracking.
+2. **Pre-Filming Feedback & Video Assembly (Script Analyzer & Video Editor):** Paste a draft script into the Script Analyzer to receive a Script Score (out of 100), estimated runtime, hook feedback, hook rewrites, retention drop-off risks, and timestamped B-roll/visual cues; then upload MP4, MOV, or WebM clips (up to 100 MB and 15 minutes) into the Video Editor to make timeline cuts, add text overlays, adjust framing and lighting, generate export variations, and queue renders.
+3. **Channel Performance Tracking (YouTube OAuth & Account Analytics):** Connect a YouTube channel via one-click read-only Google OAuth 2.0 to pull live median views, subscribers, 90-day retention, and recent video performance without manual CSV exports, alongside Account Analytics to track multiple Instagram/TikTok accounts, log published posts, monitor follower growth, and compare performance in the Forecast Lab.
 
-**User Testing:**
-- We will recruit 5 campus creators who will connect their channels via OAuth. Their consent is our data plan.
-- **Ask:** "Does this score accurately reflect your past analytics? Which premium tier ($5 or $10) would you subscribe to?"
-- **Backtest:** We will test if our score ranks a creator's last 30 videos better than chance, reporting the correlation coefficient (Spearman's ρ).
+## 7. Timeline and Division of Work
 
-**Competitive Analysis (Checked October 2026):**
-- Tools like **vidIQ ($19/mo)** and **TubeBuddy ($15/mo)** are strictly focused on YouTube SEO. 
-- **OpusClip** offers a generalized 'Virality Score' (0-99). 
-- Native **YouTube** and **TikTok** analytics only show data *after* a video is published.
-- **Our difference:** Launchpad stands out because it does not claim to predict global virality. Instead, it evaluates a creator's draft against their own historical performance using retention data they own.
-  
-## **10. SCALABILITY: ROADMAP FROM MVP TO 100K USERS**
+* **Week 1:** Christian researched the YouTube OAuth 2.0 flow and set up the core backend structure; Jordan designed the Content Scraper and Creator Groups data flow; Nicholas drafted the virality scoring logic and analytics metrics; Jerry wireframed the workspace sidebar and page layouts.
+* **Week 2:** Christian built the YouTube OAuth connection and channel analytics backend; Jordan implemented competitor collection jobs, credit estimation, and Creator Groups; Nicholas refined post engagement scoring and Account Analytics tracking logic; Jerry built the frontend layouts for the Content Organizer and Analytics views.
+* **Week 3:** Christian built and integrated the Script Analyzer backend (scoring, hook rewrites, drop-off risks, and visual cues); Jordan expanded the Video Editor features and wrote automated frontend/browser tests; Nicholas debugged scoring edge cases and Forecast Lab comparisons; Jerry refined dark-mode styling, stat cards, and charts.
+* **Week 4:** All team members completed final integration, fixed environment and test issues, prepared the pitch deck and recorded demo, and finalized the proposal and appendix.
 
-**Phase 1 (This semester):** 
-- **Goal:** MVP desktop/web app with 3 to 5 early users (campus creators) and 3 core features.
-- **Technical:** OAuth integration and local file/simple database storage.
-- **Revenue:** Free, to build a base and train the scoring algorithm.
+## 8. Team Roles and Responsibilities
 
-**Phase 2 (6 months out):** 
-- **Goal:** Expand to **5,000 to 10,000 users** by marketing broadly across all popular content categories.
-- **Technical:** Move to a hosted cloud database and expand official YouTube Analytics API usage.
-- **Revenue:** Launch the $5 and $10 premium tiers to establish monthly recurring revenue.
+* **Christian Dell'Edera — Lead Programmer (30%):** Core backend architecture, YouTube OAuth 2.0 connection and live channel analytics, Script Analyzer integration, backend debugging, and final integration.
+* **Jordan Lee — QA Tester & Data Lead (30%):** Content Scraper, Creator Groups, Video Editor functionality, automated frontend and Playwright browser test suites, and end-to-end quality assurance.
+* **Nicholas Ting — Researcher & Algorithm Design (20%):** Short-form engagement research, virality score logic and weighting, Account Analytics benchmarks, and edge-case testing.
+* **Jerry Huang — UI/UX Designer (20%):** Workspace navigation, visual layout, dark-mode design, score displays, channel stat cards, and recent-video performance charts.
 
-**Phase 3 (12 months out):** 
-- **Goal:** Scale to **50,000 to 100,000+ users** by capturing a larger share of the global creator economy and launching mobile clients.
-- **Technical:** Dedicated servers for heavier AI processing and automated trend alerts.
-- **Revenue:** Introduce one-time token packs for bulk creators and agency tiers.
+*(30% + 30% + 20% + 20% = 100%)*
 
-## **11. SOURCES AND REFERENCES**
-- **Goldman Sachs Creator Economy Report:** Projecting $480B by 2027 and noting 4% earn over $100K. https://www.goldmansachs.com/intelligence/pages/the-creator-economy-could-approach-half-a-trillion-dollars-by-2027.html
-- **YouTube Analytics API Documentation:** For OAuth and retention data rules. https://developers.google.com/youtube/analytics
-- **vidIQ Pricing:** Checked October 2026 for competitor baselines. https://vidiq.com/plans/
-- **TubeBuddy Pricing:** Checked October 2026 for competitor baselines. https://www.tubebuddy.com/pricing/
-- **OpusClip:** Checked October 2026 for Virality Score competitor. https://www.opus.pro/
-- **Salganik, Dodds and Watts, Science (2006):** 14,341-person experiment showing that social influence makes hits less predictable. https://www.science.org/doi/10.1126/science.1121066
+## 9. Viability: How We Will Prove This Works
+
+* **Pilot Program ("One Post" Onboarding):** Invite early campus and independent creators to join the pilot with a single video they want to make—walking them from competitor research and script scoring through editing and YouTube OAuth tracking. We will ask whether the virality score and script feedback saved production time and which monthly tier ($10 Creator, $19 Studio, or $49 Pro) fits their workflow.
+* **Score Backtesting & Technical Validation:** Backtest our virality scoring against historical video sets (measuring rank correlation via Spearman's ρ) to confirm it surfaces repeatable high-performing concepts better than chance, while verifying core workflows via automated Playwright browser tests and live YouTube OAuth sync.
+* **Competitive Analysis (Checked October 2026):** vidIQ ($19/mo) and TubeBuddy ($15/mo) focus primarily on YouTube SEO, OpusClip centers on clipping and a generalized Virality Score, and native Instagram/TikTok/YouTube analytics only show results after posting. Launchpad stands out by starting at $10/month and combining multi-platform competitor research, reference-to-idea planning, script feedback, basic video editing, and live channel analytics in one workspace.
+
+## 10. Scalability: Roadmap from MVP to 100K Users
+
+* **Phase 1 — MVP (Current Semester):** Local web workspace delivering the core feature set—Content Scraper, Creator Groups, Content Organizer, Video Editor, YouTube OAuth Connection, Account Analytics, and Script Analyzer—using local database storage and pilot onboarding.
+* **Phase 2 — Paid Launch (Next 3 Months):** Deploy to hosted cloud infrastructure (managed PostgreSQL and cloud media storage), launch the $10 Creator / $19 Studio / $49 Pro plans and $10 credit packs, and ship an improved virality score, stronger Account Analytics, and expanded Video Editor tools while growing toward 5,000–10,000 users.
+* **Phase 3 — AI Expansion & Scale to 100K Users (3–6+ Months):** Roll out multimodal AI capable of watching competitor posts to break down why they work, add an interactive AI creator chatbot, separate API servers from dedicated background worker queues for scraping and FFmpeg rendering, and scale to 50,000–100,000+ creators with mobile support.
+
+## 11. Sources and References
+
+* Goldman Sachs Research (2023), *The Creator Economy Could Approach Half-a-Trillion Dollars by 2027* (projecting $480B by 2027 and noting ~4% of 50M creators earn over $100K): <https://www.goldmansachs.com/intelligence/pages/the-creator-economy-could-approach-half-a-trillion-dollars-by-2027.html>
+* Google Developers, *YouTube Data API v3 & YouTube Analytics API Documentation* (OAuth 2.0 and retention metrics): <https://developers.google.com/youtube/analytics>
+* Google AI for Developers, *Gemini API & `google-genai` Python SDK Documentation*: <https://ai.google.dev/gemini-api/docs>
+* vidIQ Pricing (Checked October 2026): <https://vidiq.com/plans/>
+* TubeBuddy Pricing (Checked October 2026): <https://www.tubebuddy.com/pricing/>
+* OpusClip (Checked October 2026): <https://www.opus.pro/>
+* Salganik, Dodds, & Watts, *Science* (2006), *Experimental Study of Inequality and Unpredictability in an Artificial Cultural Market*: <https://www.science.org/doi/10.1126/science.1121066>
