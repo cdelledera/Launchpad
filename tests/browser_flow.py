@@ -49,7 +49,7 @@ class BrowserFlow(unittest.TestCase):
                         self.assertLess(a["x"],b["x"]); self.assertLess(abs(a["y"]-b["y"]),20)
                         dlg.get_by_role("textbox", name="Reference link", exact=True).fill("link to add tomorrow")
                         dlg.get_by_role("textbox", name="Reference concept", exact=True).fill("Reference concept notes")
-                        expect(dlg.locator(".reference-fields").get_by_label("Caption",exact=True)).to_be_visible()
+                        expect(dlg.get_by_role("group", name="Reference idea").get_by_role("textbox", name="Caption", exact=True)).to_be_visible()
                         dlg.get_by_role("textbox", name="Overall idea", exact=True).fill("My reference plan")
                         dlg.get_by_role("button",name="Add reference field").click()
                         dlg.get_by_label("Field name",exact=True).fill("Shot notes")
